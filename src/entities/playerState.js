@@ -12,15 +12,26 @@ export class PlayerState {
     this.facing = 1;
     this.pose = 'idle';
     this.crouched = false;
+    this.airJumpAvailable = false;
     this.moonUntil = 0;
     this.nextMoon = 0;
     this.hurtUntil = 0;
     this.invulnerableUntil = 0;
     this.knockback = 0;
+    this.shieldHits = 0;
+    this.shieldUsed = false;
+  }
+
+  activateShield(owned, now) {
+    if (!owned || this.shieldUsed || !this.lives || now < this.hurtUntil || this.shieldHits > 0) return false;
+    this.shieldHits = 3;
+    this.shieldUsed = true;
+    return true;
   }
 
   update(input, { grounded, canStand = true }, now) {
     if (this.lives === 0) return { vx: 0, jump: false };
+    if (grounded) this.airJumpAvailable = false;
     if (now < this.hurtUntil) {
       this.pose = 'hurt';
       return { vx: this.knockback, jump: false };
@@ -41,10 +52,15 @@ export class PlayerState {
     }
     const direction = Number(Boolean(input.right)) - Number(Boolean(input.left));
     if (direction) this.facing = direction;
-    const jump = Boolean(input.jumpPressed && grounded && !this.crouched);
+    const jump = Boolean(input.jumpPressed && !this.crouched && (grounded || this.airJumpAvailable));
+    if (jump) this.airJumpAvailable = grounded;
     const speed = this.crouched ? 75 : input.run ? this.stats.runSpeed : this.stats.speed;
     this.pose = this.crouched ? 'crouch' : jump || !grounded ? 'jump' : direction ? 'run' : 'idle';
     return { vx: direction * speed, jump };
+  }
+
+  restoreLife() {
+    if (this.lives > 0 && this.lives < this.stats.lives) this.lives++;
   }
 
   takeDamage(now, direction = -this.facing) {
@@ -58,6 +74,16 @@ export class PlayerState {
     return true;
   }
 
+  takeEnemyDamage(now, direction = -this.facing) {
+    if (!this.lives || now < this.invulnerableUntil || now < this.moonUntil) return false;
+    if (this.shieldHits > 0) {
+      this.shieldHits--;
+      this.invulnerableUntil = now + this.stats.invulnerability;
+      return true;
+    }
+    return this.takeDamage(now, direction);
+  }
+
   // Falling bypasses invulnerability, but the caller must respawn immediately.
   fall(now) {
     if (this.lives === 0) return;
@@ -65,6 +91,7 @@ export class PlayerState {
     this.moonUntil = 0;
     this.hurtUntil = 0;
     this.crouched = false;
+    this.airJumpAvailable = false;
     this.invulnerableUntil = now + this.stats.invulnerability;
   }
 }

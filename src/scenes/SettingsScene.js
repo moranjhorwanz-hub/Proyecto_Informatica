@@ -1,40 +1,36 @@
 import Phaser from 'phaser';
 import { DEFAULT_SETTINGS, difficulties } from '../data/settings.js';
-import { levels } from '../data/levels.js';
-import { getAppearance } from '../entities/appearance.js';
-import { createMenuBackdrop } from '../visuals/menuBackdrop.js';
-import { dancer } from './scenery.js';
+import { controlActions, keyLabel } from '../data/controls.js';
+import { createSettingsMenuFrame, cut } from '../ui/settingsMenuFrame.js';
 
 const tabs = ['Gráficos', 'Audio', 'Controles', 'General'];
-const cut = (x, y, w, h, edge = 12) => [
-  { x: x + edge, y }, { x: x + w, y }, { x: x + w - edge, y: y + h }, { x, y: y + h },
-];
 
 export default class SettingsScene extends Phaser.Scene {
   constructor() { super('Settings'); }
 
-  create() {
+  create({ gameOver, victory, fromPause } = {}) {
+    const returnScene = victory ? 'Victory' : gameOver ? 'GameOver' : 'Menu';
+    const attempt = fromPause ?? gameOver;
+    this.inLevelSettings = Boolean(attempt);
     this.services = this.registry.get('services');
     this.draft = { ...this.services.progress.data.settings };
+    const startingDifficulty = this.draft.difficulty;
+    this.goBack = () => {
+      if (attempt && this.services.progress.data.settings.difficulty !== startingDifficulty) {
+        const { levelId, mode } = attempt;
+        this.scene.start('Game', { levelId, mode });
+      } else if (fromPause) {
+        this.scene.stop();
+        this.scene.resume('Game');
+      } else {
+        this.scene.start(returnScene, victory ?? gameOver ?? {});
+      }
+    };
     this.tab = 0;
+    this.controlDevice = 0;
     this.focus = -1;
-    const level = levels.find(stage => stage.world === 4);
-    createMenuBackdrop(this, level, true);
-    this.add.rectangle(640, 360, 1280, 720, 0x020610, .6);
-    const hero = dancer(this, getAppearance(level, this.services.progress.data));
-    this.tweens.killTweensOf(hero);
-    hero.setPosition(165, 511).setScale(.47);
-    const frame = this.add.graphics();
-    frame.fillStyle(0x080c17, .97).fillPoints(cut(0, 0, 585, 88, 35), true);
-    frame.lineStyle(3, 0xee2543).strokePoints(cut(0, 0, 585, 88, 35), true);
-    const panel = [
-      { x: 357, y: 105 }, { x: 1228, y: 105 }, { x: 1245, y: 122 }, { x: 1245, y: 611 },
-      { x: 1228, y: 628 }, { x: 357, y: 628 }, { x: 340, y: 611 }, { x: 340, y: 122 },
-    ];
-    frame.fillStyle(0x080e1b, .96).fillPoints(panel, true);
-    frame.lineStyle(2, 0x9b2942).strokePoints(panel, true);
-    frame.fillStyle(0x080c17, .98).fillRect(0, 652, 1280, 68);
-    frame.lineStyle(2, 0xee2543).lineBetween(0, 652, 1280, 652);
+    this.binding = null;
+    createSettingsMenuFrame(this);
     this.content = this.add.group();
     this.renderPage();
 
@@ -80,6 +76,7 @@ export default class SettingsScene extends Phaser.Scene {
   selectTab(index) {
     this.tab = Phaser.Math.Wrap(index, 0, tabs.length);
     this.focus = -1;
+    this.binding = null;
     this.renderPage();
   }
 
@@ -100,13 +97,13 @@ export default class SettingsScene extends Phaser.Scene {
 
     [this.graphicsPage, this.audioPage, this.controlsPage, this.generalPage][this.tab].call(this);
     this.feedback = this.text(377, 584, notice, 17, '#ffd2d9');
-    this.text(35, 675, 'Tab · Apartados    ↑ ↓ · Elegir    ← → · Ajustar', 16, '#afbfd6');
     this.button(691, 664, 259, 43, 'Restablecer valores', () => {
       this.draft = { ...DEFAULT_SETTINGS };
+      this.binding = null;
       this.renderPage('Valores restablecidos. Pulsa Aplicar para guardarlos.');
     });
     this.button(960, 664, 137, 43, 'Aplicar', () => this.apply(), true);
-    this.button(1107, 664, 138, 43, 'Volver', () => this.scene.start('Menu'));
+    this.button(1107, 664, 138, 43, 'Volver', this.goBack);
   }
 
   row(y, label) {
@@ -178,43 +175,146 @@ export default class SettingsScene extends Phaser.Scene {
   }
 
   controlsPage() {
-    const controls = [
-      ['Mover', 'A / D  ·  ← / →'], ['Correr', 'SHIFT'], ['Saltar', 'ESPACIO'],
-      ['Agacharse', 'S / ↓'], ['Moonwalk', 'M'], ['Sombrero / Giro / Nieve', 'J / K / L'],
-      ['Pausa / Reiniciar / Menú', 'P / R / ESC'],
-    ];
-    controls.forEach(([label, keys], index) => {
-      const y = 199 + index * 55;
-      this.row(y, label);
-      this.text(1198, y, keys, 21, '#cddff9', 'bold').setOrigin(1, .5);
+    const devices = ['Teclado', 'Mando', 'Celular'];
+    devices.forEach((device, index) => {
+      this.button(377 + index * 180, 176, 168, 38, device, () => {
+        this.controlDevice = index;
+        this.binding = null;
+        this.focus = -1;
+        this.renderPage();
+      }, this.controlDevice === index);
     });
+    if (this.controlDevice === 0) this.keyboardControlsPage();
+    else if (this.controlDevice === 1) this.gamepadControlsPage();
+    else this.touchControlsPage();
+  }
+
+  touchControlsPage() {
+    this.text(379, 231, 'Botones en pantalla para jugar con los dedos.', 20, '#afbfd6');
+    this.choice(310, 'Controles táctiles', 'touchControls', ['auto', 'on', 'off'], ['Automático', 'Activados', 'Desactivados']);
+    this.text(379, 370, 'Automático los muestra en celulares y pantallas táctiles.', 18, '#afbfd6');
+    this.text(379, 405, 'Pulsa Aplicar para guardar. Gira el celular en horizontal.', 18, '#afbfd6');
+  }
+
+  keyboardControlsPage() {
+    const controls = this.draft.controls;
+    this.text(379, 221, 'Elige una acción, pulsa la nueva tecla y guarda con Aplicar.', 18, '#afbfd6');
+    Object.entries(controlActions).forEach(([action, label], index) => {
+      const x = 379 + Math.floor(index / 6) * 421;
+      const y = 248 + (index % 6) * 46;
+      const startBinding = () => {
+        this.focus = index;
+        this.binding = action;
+        this.renderPage('Pulsa la nueva tecla. Esc cancela el cambio.');
+      };
+      this.adjustments.push(startBinding);
+      const waiting = this.binding === action;
+      this.text(x, y + 19, label, 19, this.focus === index ? '#ff889c' : '#f4f6fd').setOrigin(0, .5);
+      this.button(x + 225, y, 175, 38, waiting ? 'Pulsa una tecla' : controls[action].map(keyLabel).join(' / '),
+        startBinding, waiting || this.focus === index);
+    });
+    this.text(379, 555, 'Esc · Volver al menú', 17, '#afbfd6');
+    this.button(931, 542, 269, 38, 'Restablecer teclas', () => {
+      this.binding = null;
+      this.draft.controls = DEFAULT_SETTINGS.controls;
+      this.renderPage('Teclas restablecidas. Pulsa Aplicar para guardarlas.');
+    });
+  }
+
+  gamepadControlsPage() {
+    const controls = [
+      ['Mover', 'Palanca izquierda / Cruceta'],
+      ['Correr', 'RT / R2'],
+      ['Saltar / Doble salto', 'A / ✕  ·  × 2'],
+      ['Agacharse', 'Palanca izquierda ↓ / Cruceta ↓'],
+      ['Moonwalk', 'LB / L1'],
+      ['Sombrero / Giro / Nieve / Nota musical', 'X / □  ·  B / ○  ·  Y / △  ·  RB / R1'],
+      ['Pausa / Reiniciar / Menú', 'Menu / Options  ·  R3  ·  View / Share'],
+    ];
+    controls.forEach(([label, buttons], index) => {
+      const y = 238 + index * 46;
+      this.row(y, label);
+      this.text(1198, y, buttons, 20, '#cddff9', 'bold').setOrigin(1, .5);
+    });
+    this.text(379, 551, 'Menús: cruceta para elegir, A / ✕ para confirmar y B / ○ para volver.', 17, '#afbfd6');
   }
 
   generalPage() {
     this.choice(212, 'Idioma', 'language', ['es', 'en', 'fr'], ['Español', 'English', 'Français']);
-    this.choice(280, 'Dificultad', 'difficulty', Object.keys(difficulties));
-    this.text(379, 330, 'La dificultad se aplica al siguiente intento.', 18, '#afbfd6');
+    const choices = Object.keys(difficulties);
+    const current = choices.indexOf(this.draft.difficulty);
+    const index = this.adjustments.push(step => select(Phaser.Math.Wrap(current + step, 0, choices.length))) - 1;
+    const select = choice => {
+      this.focus = index;
+      const difficulty = choices[choice];
+      const result = this.services.settings.update({ difficulty });
+      if (result.ok) this.draft.difficulty = difficulty;
+      this.renderPage(result.ok ? 'Dificultad guardada.' : 'No se pudo guardar. Los ajustes no han cambiado.');
+    };
+    this.row(280, 'Dificultad').setColor(this.focus === index ? '#ff889c' : '#f4f6fd');
+    choices.forEach((label, choice) =>
+      this.button(710 + choice * 125, 260, 116, 40, label, () => select(choice), choice === current));
+    const difficultyHint = this.inLevelSettings
+      ? 'Si cambias la dificultad, volverás al inicio del nivel.'
+      : 'La dificultad se guarda al elegirla y se aplica al volver al juego.';
+    this.text(379, 330, difficultyHint, 18, '#afbfd6');
+    if (this.draft.difficulty === 'Extremo') {
+      this.text(379, 357, 'Una sola vida. Los enemigos son más rápidos, resistentes y agresivos.', 17, '#ff9ca8');
+    }
+    this.choice(400, 'Controles táctiles', 'touchControls', ['auto', 'on', 'off'], ['Automático', 'Activados', 'Desactivados']);
+    this.text(379, 450, 'En celular, juega en horizontal para ver mejor los botones.', 18, '#afbfd6');
   }
 
   apply() {
+    this.binding = null;
     const result = this.services.settings.update(this.draft);
     this.renderPage(result.ok ? 'Preferencias guardadas.' : 'No se pudo guardar. Los ajustes no han cambiado.');
   }
 
   onKey(event) {
     const { key } = event;
+    if (this.binding) {
+      event.preventDefault();
+      if (event.repeat) return;
+      if (key === 'Escape') {
+        this.binding = null;
+        this.renderPage();
+        return;
+      }
+      const code = event.keyCode;
+      if (!keyLabel(code)) {
+        this.renderPage('Elige otra tecla. Esc cancela el cambio.');
+        return;
+      }
+      const conflict = Object.entries(this.draft.controls)
+        .find(([action, keys]) => action !== this.binding && keys.includes(code));
+      if (conflict) {
+        this.renderPage(`Tecla en uso · ${controlActions[conflict[0]]}. Elige otra tecla.`);
+        return;
+      }
+      this.draft.controls = { ...this.draft.controls, [this.binding]: [code] };
+      this.binding = null;
+      this.renderPage('Pulsa Aplicar para guardar las teclas.');
+      return;
+    }
     if (!['Escape', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(key)) return;
     event.preventDefault();
     if (event.repeat) return;
-    if (key === 'Escape') this.scene.start('Menu');
+    if (key === 'Escape') this.goBack();
     else if (key === 'Tab') this.selectTab(this.tab + (event.shiftKey ? -1 : 1));
+    else if (key === 'Enter' && this.tab === 2 && this.controlDevice === 0 && this.focus >= 0 && !event.ctrlKey && event.keyCode !== undefined) this.adjustments[this.focus]();
     else if (key === 'Enter') this.apply();
     else if (key === 'ArrowUp' || key === 'ArrowDown') {
       if (!this.adjustments.length) return;
       this.focus = key === 'ArrowUp' && this.focus < 0 ? this.adjustments.length - 1
         : Phaser.Math.Wrap(this.focus + (key === 'ArrowDown' ? 1 : -1), 0, this.adjustments.length);
       this.renderPage();
+    } else if (this.tab === 2) {
+      if (this.controlDevice === 2 && this.focus >= 0) { this.adjustments[this.focus](key === 'ArrowLeft' ? -1 : 1); return; }
+      this.controlDevice = Phaser.Math.Wrap(this.controlDevice + (key === 'ArrowLeft' ? -1 : 1), 0, 3);
+      this.focus = -1;
+      this.renderPage();
     } else if (this.focus < 0) this.selectTab(this.tab + (key === 'ArrowLeft' ? -1 : 1));
-    else this.adjustments[this.focus](key === 'ArrowLeft' ? -1 : 1);
+    else if (this.tab !== 2) this.adjustments[this.focus](key === 'ArrowLeft' ? -1 : 1);
   }
 }

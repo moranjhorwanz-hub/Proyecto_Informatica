@@ -1,15 +1,18 @@
 import Phaser from 'phaser';
 import { levels } from '../data/levels.js';
 import { getAppearance } from '../entities/appearance.js';
-import { createPlayerTextures } from '../entities/playerTextures.js';
-import { characters } from '../data/characters.js';
+import { updatePixelMenuCharacter } from '../visuals/menuCharacter.js';
+import { wardrobePreviewTexture } from '../visuals/wardrobePreview.js';
+import { createSettingsMenuFrame, cut } from '../ui/settingsMenuFrame.js';
+
+const textColor = '#f4f6fd';
+const muted = '#afbfd6';
 
 const messages = {
   'unknown-item': 'Este artículo no está disponible.',
   'already-owned': 'Ya tienes este artículo. No se han descontado monedas.',
   'insufficient-coins': 'No tienes suficientes monedas. Completa o repite niveles para conseguir más.',
   'not-owned': 'Compra primero este artículo.',
-  'unknown-character': 'Este personaje no está disponible.',
   'not-a-skin': 'Este artículo no es una skin.',
   'save-failed': 'No se pudo guardar. No se ha aplicado ningún cambio ni descontado monedas.',
 };
@@ -21,88 +24,87 @@ export default class ShopScene extends Phaser.Scene {
     this.services = this.registry.get('services');
     this.shop = this.services.shop;
     this.wardrobe = this.scene.key === 'Character';
-    this.characters = this.scene.key === 'Characters';
-    this.items = this.characters ? characters.map(character => ({ ...character, type: 'character' })) : this.wardrobe
-      ? [{ id: null, type: 'skin', name: 'Vestuario predeterminado', description: 'Recupera el traje del personaje. Michael adapta su vestuario a la estación.' }, ...this.shop.catalog.filter(item => item.type === 'skin')]
-      : this.shop.catalog.filter(item => item.type !== 'character');
-    const selected = itemId ?? (this.characters ? this.services.progress.data.character : this.wardrobe ? this.services.progress.data.equippedSkin : undefined);
+    this.items = this.wardrobe ? this.shop.catalog.filter(item => item.type === 'skin') : this.shop.catalog;
+    const selected = itemId ?? (this.wardrobe ? this.services.progress.data.equippedSkin : undefined);
     this.focus = Math.max(0, this.items.findIndex(item => item.id === selected));
-    this.cameras.main.setBackgroundColor('#111e2c');
-    this.text(60, 40, 'MICHAEL JACKSON / ADVENTURE', 15, '#bfcdd4');
-    this.text(60, 82, this.characters ? 'Elige tu personaje' : this.wardrobe ? 'Tu vestuario' : 'La tienda del ritmo', 42);
-    this.balanceText = this.text(920, 92, '', 23, '#f2d28e');
-    this.text(60, 145, this.characters ? 'Cada personaje tiene habilidades propias. Compra una vez y selecciona cuando quieras.' : this.wardrobe ? 'Las skins cambian el vestuario; se conservan los rasgos y habilidades del personaje.' : 'Compra con las monedas ganadas al completar niveles. Sin dinero real.', 18, '#bfcdd4');
+    this.menuHero = createSettingsMenuFrame(this);
+    this.text(51, 20, '✦', 36);
+    this.text(106, 19, this.wardrobe ? 'Tu vestuario' : 'La tienda del ritmo', 38, textColor, 'bold italic');
+    this.balanceText = this.text(1210, 42, '', 22, '#ff9ca8', 'bold').setOrigin(1, 0);
+    if (!this.wardrobe) this.text(1210, 74, 'Compra con las monedas ganadas al completar niveles. Sin dinero real.', 16, muted).setOrigin(1, 0);
     this.rows = this.items.map((item, index) => {
-      const y = 218 + index * 72;
-      const box = this.add.rectangle(365, y, 610, 61, 0x172c3c).setStrokeStyle(1, 0x839eaa, .3).setInteractive({ useHandCursor: true });
-      box.on('pointerdown', () => { this.focus = index; this.refresh(); });
-      const title = this.text(83, y - 19, item.name, 22);
-      const status = this.text(83, y + 7, '', 14, '#bfcdd4');
-      return { box, title, status };
+      const y = 124 + index * 62;
+      const surface = this.add.graphics();
+      const points = cut(32, y, 281, 54);
+      this.add.zone(172, y + 27, 265, 54).setInteractive({ useHandCursor: true })
+        .on('pointerdown', () => { this.focus = index; this.refresh(); });
+      this.text(172, y + 17, item.name, 18, textColor, 'bold').setOrigin(.5);
+      const status = this.text(172, y + 38, '', 13, muted).setOrigin(.5);
+      return { surface, points, status };
     });
-    this.add.rectangle(975, 389, 490, 405, 0x172c3c).setStrokeStyle(1, 0x839eaa, .3);
-    this.previewTitle = this.text(760, 211, '', 26);
-    this.previewBody = this.text(760, 255, '', 18, '#bfcdd4').setWordWrapWidth(425);
-    this.preview = this.add.sprite(975, 523, '__DEFAULT').setOrigin(.5, 1).setScale(1.15);
-    this.snowPreview = this.add.graphics().setVisible(false);
-    this.snowPreview.lineStyle(5, 0xbceaff);
-    for (let i = 0; i < 3; i++) {
-      const a = i * Math.PI / 3;
-      this.snowPreview.lineBetween(975 - Math.cos(a) * 52, 443 - Math.sin(a) * 52, 975 + Math.cos(a) * 52, 443 + Math.sin(a) * 52);
-    }
-    this.action = this.add.rectangle(975, 555, 425, 48, 0xe4c18b).setInteractive({ useHandCursor: true });
-    this.action.on('pointerdown', () => this.activate());
-    this.actionText = this.text(975, 555, '', 20, '#142333').setOrigin(.5);
-    this.feedback = this.text(60, 594, '', 18, '#c3ecdd').setWordWrapWidth(1150);
-    this.text(60, 656, '← Menú (ESC)', 20).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.scene.start('Menu'));
-    this.text(285, 656, this.wardrobe ? 'Tienda (T)' : 'Vestuario (V)', 20).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.scene.start(this.wardrobe ? 'Shop' : 'Character'));
-    this.text(515, 656, this.characters ? 'Tienda (T)' : 'Personajes (C)', 20).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.scene.start(this.characters ? 'Shop' : 'Characters'));
-    this.text(775, 658, '↑ ↓ Elegir · ENTER Confirmar', 18, '#bfcdd4');
+    this.add.graphics().fillStyle(0x8a1024).fillPoints(cut(350, 114, 475, 49, 23), true);
+    this.previewTitle = this.text(380, 123, '', 27, textColor, 'bold italic');
+    this.previewBody = this.text(380, 189, '', 20, muted).setWordWrapWidth(820);
+    this.add.graphics().lineStyle(1, 0x354560).lineBetween(377, 257, 1209, 257);
+    this.preview = this.add.sprite(792, 512, '__DEFAULT').setOrigin(.5, 1);
+    this.snowPreview = this.add.image(792, 398, 'player-snowflake').setDisplaySize(170, 170).setVisible(false);
+    this.hatPreview = this.add.image(792, 395, 'golden-hat').setDisplaySize(240, 160).setVisible(false);
+    this.shieldPreview = this.add.image(792, 392, 'pixel-shield').setDisplaySize(155, 155).setVisible(false);
+    this.actionText = this.button(580, 531, 424, 48, '', () => this.activate(), true);
+    this.feedback = this.text(380, 590, '', 16, '#c3ecdd').setWordWrapWidth(820);
+    this.button(882, 664, 215, 43, this.wardrobe ? 'Tienda (T)' : 'Vestuario (V)', () => this.scene.start(this.wardrobe ? 'Shop' : 'Character'));
+    this.button(1107, 664, 138, 43, 'Volver', () => this.scene.start('Menu'));
     this.input.keyboard.on('keydown', this.onKey, this);
     this.events.once('shutdown', () => this.input.keyboard.off('keydown', this.onKey, this));
     this.refresh();
   }
-  text(x, y, value, size = 20, color = '#ead8b4') {
-    return this.add.text(x, y, value, { fontFamily: 'Arial', fontSize: `${size}px`, color });
+  text(x, y, value, size = 20, color = textColor, fontStyle = 'normal') {
+    return this.add.text(x, y, value, { fontFamily: 'Arial, sans-serif', fontSize: size, color, fontStyle });
+  }
+  button(x, y, width, height, label, action, highlighted = false) {
+    const points = cut(x, y, width, height);
+    const surface = this.add.graphics().fillStyle(highlighted ? 0xba1029 : 0x172335).fillPoints(points, true)
+      .lineStyle(1.5, highlighted ? 0xff6277 : 0x536680).strokePoints(points, true);
+    const text = this.text(x + width / 2, y + height / 2, label, 20, textColor, 'bold').setOrigin(.5);
+    this.add.zone(x + width / 2, y + height / 2, width - 12, height)
+      .setInteractive({ useHandCursor: true }).on('pointerdown', action)
+      .on('pointerover', () => surface.setAlpha(.8)).on('pointerout', () => surface.setAlpha(1));
+    return text;
   }
   refresh() {
     const data = this.services.progress.data, selected = this.items[this.focus];
     this.balanceText.setText(`Monedas: ${data.coins}`);
-    this.rows.forEach(({ box, status }, index) => {
-      const item = this.items[index], owned = this.owns(item);
-      const equipped = item.type === 'character' ? data.character === item.id : item.type === 'skin' && data.equippedSkin === item.id;
-      box.setStrokeStyle(index === this.focus ? 3 : 1, 0xe4c18b, index === this.focus ? 1 : .2);
-      status.setText(equipped ? this.characters ? 'Seleccionado' : 'Equipada' : owned ? item.type === 'ability' ? 'Desbloqueado · L en campaña' : 'En tu inventario' : `${item.price} monedas${this.wardrobe ? ' · Disponible en tienda' : data.coins < item.price ? ` · Faltan ${item.price - data.coins}` : ''}`);
+    this.rows.forEach(({ surface, points, status }, index) => {
+      const item = this.items[index], owned = this.shop.owns(item.id);
+      const equipped = item.type === 'skin' && data.equippedSkin === item.id;
+      const focused = index === this.focus;
+      surface.clear().fillStyle(focused ? 0xba1029 : 0x172335).fillPoints(points, true)
+        .lineStyle(1.5, focused ? 0xff6277 : 0x536680).strokePoints(points, true);
+      status.setText(equipped ? 'Equipada' : owned ? item.type === 'ability' ? 'Desbloqueado' : 'En tu inventario' : `${item.price === 0 ? 'Gratis' : `${item.price} monedas`}${this.wardrobe ? ' · Disponible en tienda' : data.coins < item.price ? ` · Faltan ${item.price - data.coins}` : ''}`);
     });
     this.previewTitle.setText(selected.name);
     this.previewBody.setText(selected.description);
-    const isSkin = selected.type !== 'ability';
-    this.preview.setVisible(isSkin); this.snowPreview.setVisible(!isSkin);
+    const isSkin = selected.type === 'skin';
+    this.preview.setVisible(isSkin); this.snowPreview.setVisible(!isSkin && selected.id === 'freeze'); this.hatPreview.setVisible(selected.id === 'hat-power'); this.shieldPreview.setVisible(selected.id === 'shield');
     if (isSkin) {
       const level = levels[data.selectedLevel - 1];
-      const appearance = getAppearance(level, this.characters ? { character: selected.id, equippedSkin: null, purchases: [selected.id] } : { ...data, equippedSkin: selected.id, purchases: [...data.purchases, ...(selected.id ? [selected.id] : [])] });
-      const prefix = createPlayerTextures(this, appearance);
-      this.preview.play(`${prefix}-idle`);
+      const appearance = getAppearance(level, selected.id);
+      if (this.wardrobe) updatePixelMenuCharacter(this.menuHero, appearance);
+      this.preview.setTexture(wardrobePreviewTexture(this, appearance));
+      this.preview.setScale(250 / this.preview.height);
     }
-    const owned = this.owns(selected);
-    this.actionText.setText(this.characters ? !owned ? `Comprar · ${selected.price} monedas` : data.character === selected.id ? 'Seleccionado · Jugar →' : 'Seleccionar personaje' : this.wardrobe && !owned ? 'Ver en tienda →' : !owned ? `Comprar · ${selected.price} monedas` : selected.type === 'ability' ? 'Desbloqueado · Ver controles →' : data.equippedSkin === selected.id ? 'Equipada · Usar en el juego →' : selected.id === null ? 'Usar vestuario predeterminado' : 'Equipar skin');
+    const owned = this.shop.owns(selected.id);
+    const claimLabel = selected.price === 0 ? 'Obtener gratis' : `Comprar · ${selected.price} monedas`;
+    this.actionText.setText(this.wardrobe && !owned ? 'Ver en tienda →' : !owned ? claimLabel : selected.type === 'ability' ? 'Desbloqueado · Ver controles →' : data.equippedSkin === selected.id ? 'Equipada · Usar en el juego →' : 'Equipar skin');
   }
-  owns(item) { return item.id === null || item.id === 'michael' || this.shop.owns(item.id); }
   activate() {
-    const item = this.items[this.focus], owned = this.owns(item);
+    const item = this.items[this.focus], owned = this.shop.owns(item.id);
     if (this.wardrobe && !owned) { this.scene.start('Shop', { itemId: item.id }); return; }
     if (owned && item.type === 'ability') { this.scene.start('Attacks'); return; }
-    if (this.characters) {
-      if (owned && this.services.progress.data.character === item.id) { this.scene.start('LevelSelect'); return; }
-      const result = owned ? this.shop.selectCharacter(item.id) : this.shop.buy(item.id);
-      this.feedback.setColor(result.ok ? '#c3ecdd' : '#ffb5b5');
-      this.feedback.setText(result.ok ? owned ? 'Personaje seleccionado y guardado. Se conservan tu skin y tus compras.' : 'Personaje comprado y guardado. Pulsa de nuevo para seleccionarlo.' : messages[result.reason]);
-      this.refresh(); return;
-    }
     if (owned && this.services.progress.data.equippedSkin === item.id) { this.scene.start('LevelSelect'); return; }
     const result = owned ? this.shop.equip(item.id) : this.shop.buy(item.id);
     this.feedback.setColor(result.ok ? '#c3ecdd' : '#ffb5b5');
-    this.feedback.setText(result.ok ? owned ? 'Vestuario guardado. Se aplicará al menú y a cualquier nivel.' : item.type === 'ability' ? 'Nieve desbloqueada y guardada. Ya puedes usar L en campaña.' : 'Compra guardada. Pulsa de nuevo para equipar la skin.' : messages[result.reason]);
+    this.feedback.setText(result.ok ? owned ? 'Vestuario guardado. Si tienes el traje temático del nivel, se equipa automáticamente.' : item.type === 'ability' ? 'Habilidad desbloqueada y guardada.' : 'Traje guardado. Pulsa de nuevo para equiparlo.' : messages[result.reason]);
     this.refresh();
   }
   onKey(event) {
@@ -115,7 +117,5 @@ export default class ShopScene extends Phaser.Scene {
     if (event.key === 'Enter') this.activate();
     if (event.key === 'Escape') this.scene.start('Menu');
     if (event.key.toLowerCase() === (this.wardrobe ? 't' : 'v')) this.scene.start(this.wardrobe ? 'Shop' : 'Character');
-    if (event.key.toLowerCase() === 'c' && !this.characters) this.scene.start('Characters');
-    if (event.key.toLowerCase() === 't' && this.characters) this.scene.start('Shop');
   }
 }

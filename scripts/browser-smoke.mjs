@@ -95,23 +95,27 @@ try {
   // Visual upgrade: verify menu geometry, pointer navigation, seasons and aspect ratio.
   const originalProgress=await evaluate(`JSON.stringify(testGame.registry.get('services').progress.data)`);
   for(const id of [1,2,3,4]) {
-    await click(147+(id-1)*222,651);await advance(400);
+    await click(187+(id-1)*302,651);await advance(400);
     assert.equal(await evaluate(`testGame.scene.getScene('Menu').level.id`),id);
-    assert.equal(await evaluate(`testGame.scene.getScene('Menu').appearance.color`),await evaluate(`testGame.scene.getScene('Menu').level.color`));
+    assert.equal(await evaluate(`testGame.scene.getScene('Menu').appearance.color`),0xf4f0e7);
     assert.equal(await evaluate(`testGame.registry.get('services').audio.level`),id);
     assert.ok(await evaluate(`testGame.scene.getScene('Menu').hero.getBounds().bottom<629 && testGame.scene.getScene('Menu').hero.getBounds().top>135`),'Full-body hero remains above the selector and inside the scenario');
     const shot=await cdp('Page.captureScreenshot',{format:'png'});
     await writeFile(`.tools/upgrade-menu-${id}.png`,Buffer.from(shot.data,'base64'));
   }
-  await click(147,651);await advance(400);
-  const keys=['LevelSelect','Shop','Characters','Character','Attacks','Settings'];
+  await click(187,651);await advance(400);
+  const keys=['LevelSelect','Shop','Character','Attacks','Settings'];
   for(let index=0;index<keys.length;index++) {
-    await click(186,228+index*53);await advance(100);
+    await click(186,228+index*64);await advance(100);
     assert.equal(await evaluate(`testGame.scene.isActive('${keys[index]}')`),true,'Every menu destination opens with pointer input');
     await tap('Escape','Escape');
   }
   const textureCount=await evaluate('testGame.textures.getTextureKeys().length');
-  for(let index=0;index<8;index++)await tap('ArrowRight','ArrowRight');
+  for(let index=0;index<8;index++) {
+    await tap('ArrowRight','ArrowRight');
+    assert.equal(await evaluate(`testGame.scene.getScene('Menu').level.world`), (index + 1) % 4 + 1,
+      'A single horizontal input advances to the next season');
+  }
   assert.equal(await evaluate('testGame.textures.getTextureKeys().length'),textureCount,'Season changes reuse cached textures');
   assert.equal(await evaluate(`testGame.scene.getScene('Menu').backdrop.particles.length`),26,'Particle budget is bounded');
   for(const [width,height] of [[960,540],[1440,900],[800,1000]]) {
@@ -121,12 +125,13 @@ try {
   }
   await cdp('Emulation.clearDeviceMetricsOverride');await advance(150);
   assert.equal(await evaluate(`JSON.stringify(testGame.registry.get('services').progress.data)`),originalProgress,'Menu exploration preserves progress');
-  console.log('Menu upgrade passed: six pointer destinations, four seasons/outfits/tracks, full-body bounds, texture reuse, particle budget and three viewport sizes.');
+  console.log('Menu upgrade passed: five pointer destinations, seasonal scenery and tracks, full-body bounds, texture reuse, particle budget and three viewport sizes.');
   await tap('ArrowDown', 'ArrowDown'); await tap('Enter', 'Enter');
   await waitFor(`testGame.scene.isActive('Shop')`, 'Menu opens Shop');
+  await tap('ArrowDown', 'ArrowDown');
   await tap('Enter', 'Enter');
   assert.equal(await evaluate(`testGame.registry.get('services').progress.data.coins`), 0);
-  assert.deepEqual(await evaluate(`testGame.registry.get('services').progress.data.purchases`), []);
+  assert.deepEqual(await evaluate(`testGame.registry.get('services').progress.data.purchases`), ['white']);
   assert.ok(await evaluate(`testGame.scene.getScene('Shop').feedback.text.includes('suficientes')`), 'Insufficient balance has visible feedback');
   await tap('Escape', 'Escape');
   await tap('Enter', 'Enter');
@@ -141,16 +146,29 @@ try {
   await waitFor(`p.body.blocked.down || p.body.touching.down`, 'Player must land');
   const initial = await evaluate(`({x:p.x,y:p.y,lives:p.state.lives})`);
   assert.equal(initial.lives, 3);
+  assert.equal(await evaluate('practice.lifeBar.scaleX'), 1, 'Player health bar starts full');
   assert.ok(Math.abs(initial.y - 620) < 2, 'Feet must align with floor');
   // Phase 4: exercise real projectiles, Arcade overlaps and keyboard attacks.
-  await evaluate(`window.enemy=practice.combat.enemies.getChildren()[0]; enemy.body.reset(230,620); enemy.left=230;enemy.right=230;enemy.freeze(10000); true`);
+  await evaluate('window.enemy=practice.combat.enemies.getChildren()[0];const x=p.x-50;enemy.body.reset(x,620);enemy.left=x-70;enemy.right=x;enemy.direction=1;true');
+  await advance(200);
+  assert.ok(await evaluate('enemy.x < enemy.right - 5 && enemy.body.velocity.x < 0'), 'Enemy turns back when pursuit reaches the patrol edge');
+  await evaluate('window.enemy=practice.combat.enemies.getChildren()[0];const x=p.x+270;enemy.body.reset(x,620);enemy.left=x;enemy.right=x;true');
+  await advance(100);
   await tap('j');
-  assert.equal(await evaluate('enemy.health'), 1, 'Hat must hit a snowman');
+  await advance(320);
+  assert.ok(await evaluate('enemy.nextDodge > practice.playTime && enemy.y < 600'), 'Enemy jumps over an approaching hat');
+  assert.equal(await evaluate('enemy.health'), 4, 'Enemy keeps its extra health after dodging');
+  await advance(1800);
+  await evaluate(`window.enemy=practice.combat.enemies.getChildren()[0]; const targetX=p.x+270; enemy.body.reset(targetX,620); enemy.left=targetX;enemy.right=targetX;enemy.health=3;enemy.freeze(10000); true`);
+  await tap('j');
+  await advance(450);
+  assert.equal(await evaluate('enemy.health'), 1, 'Hat reaches the distant snowman and deals two damage');
   await advance(1700);
   assert.equal(await evaluate('Boolean(practice.combat.hat?.active)'), false, 'Hat returns and is destroyed');
+  await evaluate('enemy.body.reset(230,620);enemy.left=230;enemy.right=230;true');
   await tap('l');
   assert.ok(await evaluate('!enemy.active'), 'Snow projectile delivers second hit');
-  await evaluate(`window.enemy=practice.combat.enemies.getChildren()[0]; enemy.body.reset(210,620);enemy.left=210;enemy.right=210;true`);
+  await evaluate(`window.enemy=practice.combat.enemies.getChildren()[0]; enemy.body.reset(210,620);enemy.left=210;enemy.right=210;enemy.health=2;enemy.nextDodge=Infinity;true`);
   await advance(3100);
   await tap('l');
   assert.ok(await evaluate('enemy.frozenUntil > practice.playTime'), 'Snow freezes surviving enemy');
@@ -207,17 +225,25 @@ try {
   // Hazard is a real Arcade overlap, not a direct state call.
   await evaluate(`p.body.reset(1290,600); p.setVelocity(0,0); true`);
   await waitFor('p.state.lives===2', 'Hazard must damage once');
+  assert.equal(await evaluate('practice.lifeBar.scaleX'), 2 / 3, 'Player health bar reflects damage');
   await evaluate(`p.body.reset(1290,600); p.setVelocity(0,0); true`);
   await advance(180);
   assert.equal(await evaluate('p.state.lives'), 2, 'Invulnerability must block repeated overlaps');
   await tap('p'); assert.equal(await evaluate('practice.paused'), true);
   const pausedTime = await evaluate('practice.playTime');
   await advance(200); assert.equal(await evaluate('practice.playTime'), pausedTime);
-  await tap('p'); assert.equal(await evaluate('practice.paused'), false);
+  await click(654, 456);
+  await waitFor(`testGame.scene.isActive('Settings')`, 'The pause menu opens Settings');
+  await tap('Escape', 'Escape');
+  await waitFor(`testGame.scene.isActive('Game')`, 'Leaving Settings returns to the paused game');
+  assert.equal(await evaluate('practice.paused'), true);
+  assert.equal(await evaluate('practice.playTime'), pausedTime);
+  await click(654, 302);
+  assert.equal(await evaluate('practice.paused'), false);
   await evaluate('p.body.reset(760,880); p.setVelocity(0,0); true');
   await waitFor('p.state.lives===1 && p.x<200', 'Fall must respawn and remove life');
   await evaluate('p.body.reset(760,880); p.setVelocity(0,0); true');
-  await waitFor('practice.dead', 'Third lost life must stop practice');
+  await waitFor(`testGame.scene.isActive('GameOver')`, 'Third lost life must open Game Over in practice');
   await tap('r');
   await evaluate(`window.practice=testGame.scene.getScene('Game');window.p=practice.player;true`);
   assert.equal(await evaluate('p.state.lives'), 3, 'Restart restores lives');
@@ -233,12 +259,12 @@ try {
   await writeFile('.tools/phase3-practice.png', Buffer.from(screenshot.data, 'base64'));
   await tap('Escape', 'Escape');
   await waitFor(`testGame.scene.isActive('Menu')`, 'Escape returns to menu');
-  // All four seasonal texture sets must construct successfully after scene restart.
+  // The base pixel sprites must load across seasons after scene restart.
   for (const id of [2, 3, 4]) {
     await evaluate(`testGame.scene.getScene('Menu').scene.start('Game',{levelId:${id}});true`);
     await waitFor(`testGame.scene.isActive('Game')`, 'Season practice starts');
     await advance(180);
-    assert.equal(await evaluate(`testGame.scene.getScene('Game').player.prefix`), `dancer-${id}`);
+    assert.equal(await evaluate(`testGame.scene.getScene('Game').player.prefix`), 'dancer-skin-white');
     await tap('Escape', 'Escape');
   }
   // Campaign integration: locks, collection, rewards, moving platforms and boss.
@@ -294,12 +320,12 @@ try {
       await advance(200);
       assert.ok(await evaluate('boss.projectiles.getLength()>0'),'Boss fires snow projectiles');
       // Real keyboard throws and spins; position each encounter to avoid pathfinding in this smoke test.
-      for(let hit=0;hit<8;hit++) {
-        await evaluate('boss.body.reset(3440,620);boss.left=3440;boss.right=3440;boss.nextShot=practice.playTime+5000;p.body.reset(3370,620);p.state.facing=1;p.state.hurtUntil=0;p.setVelocity(0,0);true');
+      for(let hit=0;hit<6;hit++) {
+        await evaluate('boss.body.reset(3440,620);boss.left=3440;boss.right=3440;boss.nextDodge=Infinity;boss.nextShot=practice.playTime+5000;p.body.reset(3370,620);p.state.facing=1;p.state.hurtUntil=0;p.setVelocity(0,0);true');
         await tap('j');
         await advance(1900);
       }
-      assert.equal(await evaluate('boss.active'),false,'Eight hat hits defeat boss');
+      assert.equal(await evaluate('boss.active'),false,'Six hat hits defeat boss');
     }
     await evaluate('practice.cameras.main.stopFollow();practice.cameras.main.centerOn(p.x,360);true');
     await advance(30);
@@ -316,10 +342,17 @@ try {
   }
   // Re-entry must not grant rewards on death or restart.
   await tap('r'); await advance(100);
-  await evaluate(`window.practice=testGame.scene.getScene('Game');window.p=practice.player;p.state.lives=1;p.body.reset(850,880);true`);
+  await evaluate(`window.practice=testGame.scene.getScene('Game');window.p=practice.player;window.item=practice.levelManager.pickups.getChildren().find(i=>i.kind==='coin');p.body.reset(item.x,item.y+55);p.setVelocity(0,0);true`);
+  await waitFor('practice.levelManager.coins===1', 'Collect a coin before losing');
+  await evaluate('p.state.lives=1;p.body.reset(850,880);true');
   await advance(100);
   assert.equal(await evaluate(`testGame.scene.isActive('GameOver')`),true);
+  assert.ok(await evaluate(`testGame.scene.getScene('GameOver').children.list.some(t=>t.text==='1')`),'Game Over shows the coins collected in the attempt');
   assert.equal(await evaluate(`testGame.registry.get('services').progress.data.coins`),expectedBalance);
+  await click(639,618);
+  await waitFor(`testGame.scene.isActive('Settings')`,'Game Over settings button opens Settings');
+  await tap('Escape','Escape');
+  await waitFor(`testGame.scene.isActive('GameOver')`,'Leaving settings returns to Game Over');
   await tap('r'); await advance(100);
   assert.equal(await evaluate(`testGame.scene.getScene('Game').player.state.lives`),3,'GameOver retries campaign');
   console.log('Campaign passed: four courses, locks, pickups, moving platform/pause, faster enemies, boss projectiles and eight hits, victory, saved rewards, defeat and retry.');
@@ -327,18 +360,18 @@ try {
   await tap('Escape','Escape');
   await tap('ArrowDown','ArrowDown'); await tap('Enter','Enter');
   await waitFor(`testGame.scene.isActive('Shop')`, 'Shop reopens after campaign');
-  await click(365,506); // Snow item.
+  await click(172,213); // Snow item.
   await evaluate(`window.originalSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw Error('simulated quota');};true`);
-  await click(975,555);
+  await click(792,555);
   assert.equal(await evaluate(`testGame.registry.get('services').progress.data.coins`),expectedBalance,'Failed save does not spend coins');
   assert.equal(await evaluate(`testGame.registry.get('services').shop.owns('freeze')`),false);
   assert.ok(await evaluate(`testGame.scene.getScene('Shop').feedback.text.includes('No se pudo guardar')`));
   await evaluate('Storage.prototype.setItem=window.originalSetItem;true');
-  await click(975,555);
+  await click(792,555);
   expectedBalance-=300;
   assert.equal(await evaluate(`testGame.registry.get('services').progress.data.coins`),expectedBalance);
   assert.ok(await evaluate(`testGame.registry.get('services').progress.data.abilities.includes('freeze')`));
-  await click(975,555); // Owned ability opens controls, never charges again.
+  await click(792,555); // Owned ability opens controls, never charges again.
   assert.equal(await evaluate(`testGame.scene.isActive('Attacks')`),true);
   assert.equal(await evaluate(`testGame.registry.get('services').progress.data.coins`),expectedBalance);
   await tap('Escape','Escape');
@@ -362,21 +395,17 @@ try {
     assert.equal(await evaluate(`testGame.registry.get('services').progress.data.coins`),expectedBalance,'Replay pays items without repeating bonus');
   }
   await tap('Escape','Escape'); await tap('ArrowDown','ArrowDown'); await tap('Enter','Enter');
-  await tap('Enter','Enter'); // Buy Thriller.
-  expectedBalance-=500;
-  assert.ok(await evaluate(`testGame.registry.get('services').shop.owns('thriller')`));
-  assert.equal(await evaluate(`testGame.registry.get('services').progress.data.equippedSkin`),null,'Buying does not equip automatically');
-  await tap('Enter','Enter'); // Equip.
-  assert.equal(await evaluate(`testGame.registry.get('services').progress.data.equippedSkin`),'thriller');
+  assert.ok(await evaluate(`testGame.registry.get('services').shop.owns('white')`));
+  assert.equal(await evaluate(`testGame.registry.get('services').progress.data.equippedSkin`),'white');
   assert.equal(await evaluate(`testGame.registry.get('services').progress.data.coins`),expectedBalance);
   const shopShot=await cdp('Page.captureScreenshot',{format:'png'});
   await writeFile('.tools/phase6-shop.png',Buffer.from(shopShot.data,'base64'));
   await tap('Escape','Escape');
-  assert.equal(await evaluate(`testGame.scene.getScene('Menu').appearance.outfit`),'Rojo Thriller');
+  assert.equal(await evaluate(`testGame.scene.getScene('Menu').appearance.outfit`),'Traje de Smooth Criminal');
   for(const id of [1,2,3,4]) {
     await evaluate(`testGame.scene.getScenes(true)[0].scene.start('Game',{levelId:${id},mode:'campaign'});true`);
     await advance(100);
-    assert.equal(await evaluate(`testGame.scene.getScene('Game').player.prefix`),'dancer-skin-thriller','Equipped skin overrides every season');
+    assert.equal(await evaluate(`testGame.scene.getScene('Game').player.prefix`),'dancer-skin-white','Equipped skin overrides every season');
   }
   // Full reload reconstructs actual services from localStorage.
   await cdp('Page.reload'); await sleep(1500);
@@ -386,92 +415,22 @@ try {
   await evaluate('testGame.loop.stop();window.simTime=performance.now();true');
   manualFrames=true;
   assert.equal(await evaluate(`testGame.registry.get('services').progress.data.coins`),expectedBalance);
-  assert.equal(await evaluate(`testGame.registry.get('services').progress.data.equippedSkin`),'thriller');
+  assert.equal(await evaluate(`testGame.registry.get('services').progress.data.equippedSkin`),'white');
   assert.ok(await evaluate(`testGame.registry.get('services').progress.data.abilities.includes('freeze')`));
-  await tap('ArrowDown','ArrowDown'); await tap('ArrowDown','ArrowDown'); await tap('ArrowDown','ArrowDown'); await tap('Enter','Enter');
+  await tap('ArrowDown','ArrowDown'); await tap('ArrowDown','ArrowDown'); await tap('Enter','Enter');
   await waitFor(`testGame.scene.isActive('Character')`,'Skins opens wardrobe');
   const wardrobeShot=await cdp('Page.captureScreenshot',{format:'png'});
   await writeFile('.tools/phase6-wardrobe.png',Buffer.from(wardrobeShot.data,'base64'));
-  await tap('ArrowUp','ArrowUp'); await tap('Enter','Enter'); // Return to seasonal default.
-  assert.equal(await evaluate(`testGame.registry.get('services').progress.data.equippedSkin`),null);
-  assert.ok(await evaluate(`testGame.registry.get('services').shop.owns('thriller')`),'Unequipping keeps ownership');
-  await tap('Escape','Escape');
-  await evaluate(`testGame.scene.getScene('Menu').scene.start('Game',{levelId:2,mode:'campaign'});true`);
-  await advance(100);
-  assert.equal(await evaluate(`testGame.scene.getScene('Game').player.prefix`),'dancer-2','Default outfit restored');
-  console.log('Shop passed: insufficient coins, mouse purchase, failed-save rollback, snow unlock, replay earnings, skin equip across seasons, reload persistence and default outfit restore.');
-  // Phase 7 uses an explicit isolated save fixture to avoid farming 3400 coins.
-  await evaluate(`(()=>{const s=testGame.registry.get('services');s.progress.data={...s.progress.data,coins:5000,character:'michael',equippedSkin:'thriller',purchases:s.progress.data.purchases.filter(id=>id!=='freeze'),abilities:['hat','moonwalk']};localStorage.setItem('mja.save.v1',JSON.stringify(s.progress.data));})()`);
-  await tap('Escape','Escape');
-  for(let i=0;i<2;i++)await tap('ArrowDown','ArrowDown');
-  await tap('Enter','Enter');
-  await waitFor(`testGame.scene.isActive('Characters')`,'Menu opens character selection');
-  await tap('ArrowDown','ArrowDown'); await tap('Enter','Enter'); await tap('Enter','Enter');
-  assert.equal(await evaluate(`testGame.registry.get('services').progress.data.character`),'christmas-dancer');
-  assert.equal(await evaluate(`testGame.registry.get('services').progress.data.coins`),4300);
-  const characterShot=await cdp('Page.captureScreenshot',{format:'png'});
-  await writeFile('.tools/phase7-characters.png',Buffer.from(characterShot.data,'base64'));
-  await evaluate(`testGame.scene.getScene('Characters').scene.start('Game',{levelId:1,mode:'campaign'});true`);
-  await advance(150);
-  await evaluate(`window.practice=testGame.scene.getScene('Game');window.p=practice.player;true`);
-  assert.equal(await evaluate('p.prefix'),'dancer-character-christmas-dancer-skin-thriller');
-  await key('ArrowRight','ArrowRight','keyDown');await key('Shift','ShiftLeft','keyDown');await advance(150);
-  assert.equal(await evaluate('p.body.velocity.x'),380,'Agile character runs faster');
-  await key('ArrowRight','ArrowRight','keyUp');await key('Shift','ShiftLeft','keyUp');
-  await tap(' ','Space');
-  assert.ok(await evaluate('p.y<520'),'Agile character jumps higher');
-  await tap('Escape','Escape');
-  for(let i=0;i<2;i++)await tap('ArrowDown','ArrowDown');await tap('Enter','Enter');
-  await tap('ArrowDown','ArrowDown');await tap('Enter','Enter');await tap('Enter','Enter');
-  assert.equal(await evaluate(`testGame.registry.get('services').progress.data.character`),'snow-king');
-  assert.equal(await evaluate(`testGame.registry.get('services').progress.data.coins`),3100);
-  assert.equal(await evaluate(`testGame.registry.get('services').shop.owns('freeze')`),false,'Innate ability needs no separate snow purchase');
-  await evaluate(`testGame.scene.getScene('Characters').scene.start('Game',{levelId:1,mode:'campaign'});true`);await advance(150);
-  await evaluate(`window.practice=testGame.scene.getScene('Game');window.p=practice.player;window.enemy=practice.combat.enemies.getChildren()[0];enemy.body.reset(230,620);enemy.left=230;enemy.right=230;true`);
-  await tap('l');
-  assert.equal(await evaluate('enemy.health'),1,'Innate snow causes a real hit');
-  assert.ok(await evaluate('enemy.frozenUntil-practice.playTime>2100'),'King freeze lasts 2.4 seconds');
-  const kingCooldown=await evaluate('practice.combat.state.next.freeze');
-  await advance(1900);await tap('l');
-  assert.ok(await evaluate(`practice.combat.state.next.freeze>${kingCooldown}`),'King snow can repeat after two seconds');
-  const kingShot=await cdp('Page.captureScreenshot',{format:'png'});
-  await writeFile('.tools/phase7-snow-king.png',Buffer.from(kingShot.data,'base64'));
-  await tap('Escape','Escape');
-  for(let i=0;i<2;i++)await tap('ArrowDown','ArrowDown');await tap('Enter','Enter');
-  await tap('ArrowDown','ArrowDown');await tap('Enter','Enter');await tap('Enter','Enter');
-  assert.equal(await evaluate(`testGame.registry.get('services').progress.data.character`),'gold-dancer');
-  assert.equal(await evaluate(`testGame.registry.get('services').progress.data.coins`),1600);
-  await evaluate(`testGame.scene.getScene('Characters').scene.start('Game',{levelId:1,mode:'campaign'});true`);await advance(150);
-  await evaluate(`window.practice=testGame.scene.getScene('Game');window.p=practice.player;window.enemy=practice.combat.enemies.getChildren()[0];enemy.body.reset(245,620);enemy.left=245;enemy.right=245;true`);
-  assert.equal(await evaluate('practice.combat.attack("freeze")'),false,'Switching away removes innate snow');
-  await tap('k');
-  assert.equal(await evaluate('enemy.active'),false,'Golden spin kills two-health enemy at 115 px');
-  assert.ok(await evaluate('practice.combat.state.next.spin-practice.playTime<1200'),'Golden spin uses 1.2 second cooldown');
-  await evaluate('p.body.reset(760,880);p.setVelocity(0,0);true');await advance(100);
-  assert.equal(await evaluate('p.state.lives'),2,'Character still loses life on fall');
-  await tap('r');await advance(100);
-  assert.equal(await evaluate(`testGame.scene.getScene('Game').player.character.id`),'gold-dancer','Restart keeps selected character');
-  await cdp('Page.reload');await sleep(1500);await evaluate('window.testGame=window.__MJA_GAME__;true');
-  manualFrames=false;await waitFor(`testGame.scene.isActive('Menu')`,'Characters reload into menu');
-  await evaluate('testGame.loop.stop();window.simTime=performance.now();true');manualFrames=true;
-  assert.equal(await evaluate(`testGame.registry.get('services').progress.data.character`),'gold-dancer');
-  assert.equal(await evaluate(`testGame.scene.getScene('Menu').appearance.accessory`),'glasses');
-  assert.equal(await evaluate(`testGame.registry.get('services').progress.data.equippedSkin`),'thriller');
-  for(let i=0;i<2;i++)await tap('ArrowDown','ArrowDown');await tap('Enter','Enter');
-  await tap('ArrowDown','ArrowDown');await tap('Enter','Enter'); // Wrap gold -> Michael.
-  assert.equal(await evaluate(`testGame.registry.get('services').progress.data.character`),'michael');
-  assert.equal(await evaluate(`testGame.registry.get('services').progress.data.coins`),1600,'Free switching never charges again');
-  assert.equal(await evaluate(`testGame.registry.get('services').shop.owns('gold-dancer')`),true);
-  console.log('Characters passed: three purchases, selection, skin/identity, agile controls, innate snow/freeze/cooldown, golden damage/range, fall/restart, reload and free return to Michael.');
+  assert.deepEqual(await evaluate(`testGame.scene.getScene('Character').items.map(item=>item.id)`),['white','billie-jean','thriller','bad']);
   // Phase 8: settings through real pointer/keyboard input, then translated screens.
   await tap('Escape','Escape');
-  for(let i=0;i<5;i++)await tap('ArrowDown','ArrowDown');await tap('Enter','Enter');
+  for(let i=0;i<4;i++)await tap('ArrowDown','ArrowDown');await tap('Enter','Enter');
   await waitFor(`testGame.scene.isActive('Settings')`,'Settings opens from menu');
   const settingsShows = title => evaluate(`testGame.scene.getScene('Settings').children.list.some(t=>t.sourceText===${JSON.stringify(title)})`);
   assert.equal(await settingsShows('Calidad de gráficos'),true);
   assert.equal(await settingsShows('Volumen general'),false);
   await click(170,285);
-  assert.equal(await settingsShows('Mover'),true);
+  assert.equal(await settingsShows('Mover a la izquierda'),true);
   assert.equal(await settingsShows('Calidad de gráficos'),false);
   await click(170,350);
   await click(1180,212);
@@ -504,12 +463,13 @@ try {
   await click(170,350);
   await click(1180,212); // French.
   await click(1030,685);
+  await click(1018,280); // Hard is saved immediately.
   assert.equal(await evaluate('document.documentElement.lang'),'fr');
   const settingsShot=await cdp('Page.captureScreenshot',{format:'png'});
   await writeFile('.tools/phase8-settings-fr.png',Buffer.from(settingsShot.data,'base64'));
   await tap('Escape','Escape');
   assert.equal(await evaluate(`testGame.scene.getScene('Menu').buttons[0].t.text`),'Jouer');
-  const screenCases=[['Shop','La boutique du rythme'],['Character','Vos tenues'],['Characters','Choisissez votre personnage'],['LevelSelect','Trouvez votre rythme'],['Attacks','Le pouvoir de la danse'],['Game','NIVEAU / PRINTEMPS'],['Victory','Niveau terminé !'],['GameOver','Le spectacle continue']];
+  const screenCases=[['Shop','La boutique du rythme'],['Character','Vos tenues'],['LevelSelect','Trouvez votre rythme'],['Attacks','Le pouvoir de la danse'],['Game','Vie'],['Victory','Niveau terminé !'],['GameOver','Pièces obtenues']];
   for(const [sceneKey,expected] of screenCases) {
     await evaluate(`testGame.scene.getScenes(true)[0].scene.start('${sceneKey}',{levelId:1,mode:'campaign',result:{reward:10,first:false,saved:true}});true`);
     await advance(150);
@@ -521,22 +481,53 @@ try {
       assert.equal(await evaluate(`testGame.scene.getScene('Game').combat.enemies.getChildren()[0].speed`),81.25);
     }
   }
-  for(const [difficulty,lives,health,buttonX] of [['Difícil',2,10,670],['Fácil',4,6,190],['Normal',3,8,430]]) {
+  for(const [difficulty,lives,health,buttonX] of [['Extremo',1,20,1143],['Difícil',2,14,1018],['Fácil',4,10,768],['Normal',3,12,893]]) {
     await evaluate(`testGame.scene.getScenes(true)[0].scene.start('Settings');true`);await advance(100);
-    await click(buttonX,525);
+    await click(170,350);
+    await click(buttonX,280);
+    assert.equal(await evaluate('testGame.registry.get("services").progress.data.settings.difficulty'),difficulty);
     await evaluate(`testGame.scene.getScene('Settings').scene.start('Game',{levelId:4,mode:'campaign'});true`);await advance(150);
     assert.equal(await evaluate(`testGame.scene.getScene('Game').player.state.lives`),lives,`${difficulty} lives`);
     assert.equal(await evaluate(`testGame.scene.getScene('Game').combat.boss.health`),health,`${difficulty} boss health`);
+    assert.equal(await evaluate(`testGame.scene.getScene('Game').combat.enemies.getChildren()[0].health`),
+      difficulty === 'Extremo' ? 6 : 4, `${difficulty} enemy health`);
     assert.equal(await evaluate(`testGame.registry.get('services').audio.level`),4,'Season selects its own track');
     await tap('r');await advance(100);
     assert.equal(await evaluate(`testGame.scene.getScene('Game').player.state.lives`),lives,'Restart respects difficulty');
   }
+  await evaluate(`testGame.scene.getScene('Game').scene.restart({levelId:4,mode:'campaign',
+    checkpoint:{section:1,collected:['coin-0'],time:3000}});true`);
+  await advance(150);
+  assert.equal(await evaluate(`testGame.scene.getScene('Game').levelManager.checkpoint.section`),1);
+  await tap('p');
+  await click(654,456);
+  await waitFor(`testGame.scene.isActive('Settings')`, 'In-game Settings opens');
+  await tap('Escape','Escape');
+  assert.equal(await evaluate(`testGame.scene.getScene('Game').levelManager.checkpoint.section`),1,
+    'Leaving settings without changing difficulty preserves the checkpoint');
+  await click(654,456);
+  await click(170,350);
+  await click(768,280);
+  await tap('Escape','Escape');
+  await waitFor(`testGame.scene.isActive('Game')`, 'Game restarts with the new difficulty');
+  assert.deepEqual(await evaluate(`(()=>{
+    const g=testGame.scene.getScene('Game');
+    return [g.level.id,g.player.x===g.levelManager.course.spawn[0],g.levelManager.checkpoint,
+      g.levelManager.coins,g.player.state.lives,g.paused];
+  })()`),[4,true,null,0,5,false], 'Changing difficulty begins a new attempt at the level start');
+  await tap('p');
+  await click(654,456);
+  await waitFor(`testGame.scene.isActive('Settings')`, 'In-game Settings reopens');
+  await click(170,350);
+  await click(893,280);
+  await tap('Escape','Escape');
   await cdp('Page.reload');await sleep(1500);await evaluate('window.testGame=window.__MJA_GAME__;true');
   manualFrames=false;await waitFor(`testGame.scene.isActive('Menu')`,'Settings reload menu');
   await evaluate('testGame.loop.stop();window.simTime=performance.now();true');manualFrames=true;
   assert.equal(await evaluate('document.documentElement.lang'),'fr');
-  assert.deepEqual(await evaluate(`testGame.registry.get('services').progress.data.settings`),{language:'fr',music:false,musicVolume:35,sfxVolume:80,difficulty:'Normal',masterVolume:100,graphicsQuality:'Alta'});
-  assert.equal(await evaluate(`testGame.registry.get('services').progress.data.coins`),1600,'Settings preserve purchases and balance');
+  const { defaultControls } = await import('../src/data/controls.js');
+  assert.deepEqual(await evaluate(`testGame.registry.get('services').progress.data.settings`),{language:'fr',music:false,musicVolume:35,sfxVolume:80,difficulty:'Normal',masterVolume:100,graphicsQuality:'Alta',controls:defaultControls});
+  assert.equal(await evaluate(`testGame.registry.get('services').progress.data.coins`),expectedBalance,'Settings preserve purchases and balance');
   assert.equal(await evaluate(`testGame.registry.get('services').progress.data.character`),'michael');
   console.log(`Settings passed: ES/EN/FR, translated screens and HUD, independent audio gains, disabled music with effects, save rollback, fullscreen ${fullAvailable?'enter/exit':'unsupported feedback'}, all difficulty profiles/restart and reload persistence.`);
   for(const language of ['es','en','fr']) {
@@ -554,7 +545,7 @@ try {
   // Browser may request favicon before one exists; runtime errors are never filtered.
   const relevantErrors = errors.filter(error => !error.includes('favicon.ico'));
   assert.deepEqual(relevantErrors, [], 'No browser exceptions or console errors');
-  console.log('Browser smoke passed: menu, selection, movement, run, jump, moonwalk, cooldown, crouch/ceiling, damage, immunity, pause, falls, restart, finish, four outfits and return.');
+  console.log('Browser smoke passed: menu, selection, movement, run, jump, moonwalk, cooldown, crouch/ceiling, damage, immunity, pause, falls, restart, finish, Smooth Criminal and return.');
   console.log('Screenshot: .tools/phase3-practice.png');
 } finally {
   if (socket?.readyState === WebSocket.OPEN) closeBrowser?.();

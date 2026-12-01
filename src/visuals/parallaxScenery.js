@@ -1,0 +1,312 @@
+import { addPixelSmoke } from './pixelSmoke.js';
+
+// Each plane has its own crop and screen-space placement. The silhouettes
+// overlap vertically so nearer scenery hides the base of the layer behind it.
+const planes = [
+  { speed: .035, scaleX: .83, top: -8, bottom: 212 },
+  { speed: .13, scaleX: .78, top: 148, bottom: 412 },
+  { speed: .31, scaleX: .86, top: 316, bottom: 551 },
+  { speed: .56, scaleX: .94, top: 491, bottom: 625 },
+  { speed: .84, scaleX: 1, top: 570, bottom: 724 },
+];
+const stages = {
+  1: {
+    folder: 'billie-jean',
+    layers: [
+      '01_Cielo_Estrellas_Luna', '02_Rascacielos_Iluminados', '03_Fachadas_Anuncios_Neon',
+      '04_Farolas_Escaparates_Aceras', '05_Reflejos_Humo_Detalles',
+    ],
+    rows: [[0, 146], [146, 280], [289, 445], [452, 593], [592, 717]],
+    facadeBottom: 588,
+    atmosphere: [0x06091f, 0x171335, 0x111029],
+    pavement: [4, 718, 661, 158, 55],
+    foundation: 0x141333,
+    trim: 0x818cf1,
+  },
+  2: {
+    folder: 'smooth-criminal',
+    layers: [
+      '01_Cielo_Luna_Nubes', '02_Edificios_Antiguos_Chimeneas', '03_Hoteles_Teatro_Club_Jazz',
+      '04_Farolas_Puertas_Escaleras', '05_Humo_Carteles_Cables',
+    ],
+    rows: [[0, 148], [146, 299], [299, 495], [497, 601], [601, 724]],
+    foreground: {
+      top: 505, bottom: 628,
+      vents: [
+        { x: 473, height: 12, bounds: [449, 646, 0, 110] },
+        { x: 1080, height: 12, bounds: [1061, 1194, 17, 111] },
+        { x: 1549, height: 35, bounds: [1528, 1707, 0, 85] },
+      ],
+    },
+    atmosphere: [0x091322, 0x252237, 0x161722],
+    pavement: [3, 320, 562, 130, 28],
+    foundation: 0x21202a,
+    trim: 0xc0a17e,
+  },
+  3: {
+    folder: 'thriller',
+    layers: ['cielo', 'ciudad', 'mansiones', 'cementerio', 'sendero'],
+    rows: [[244, 642], [329, 611], [240, 709], [294, 700], [305, 700]],
+    insets: [12, 25, 0, 0, 0],
+    skylineFade: 90,
+    planes: [
+      { speed: 0, scaleX: .78, top: -4, bottom: 383 },
+      { speed: .12, scaleX: .83, top: 317, bottom: 496 },
+      { speed: .28, scaleX: .86, top: 325, bottom: 561 },
+      { speed: .48, scaleX: .94, top: 434, bottom: 607 },
+      { speed: .73, scaleX: 1, top: 514, bottom: 623 },
+    ],
+    atmosphere: [0x060e22, 0x152438, 0x161919],
+    pavement: [4, 720, 668, 95, 26],
+    foundation: 0x272727,
+    trim: 0x7d8c65,
+  },
+  4: {
+    folder: 'bad',
+    layers: [
+      '01_Cielo_Luna_Nubes', '02_Skyline_Nueva_York', '03_Edificios_Anuncios',
+      '05_Cables_Tuberias_Humo', '04_Metro_Aceras_Contenedores',
+    ],
+    rows: [[120, 265], [228, 413], [368, 568], [573, 735], [573, 747]],
+    insets: [0, 16, 18, 8, 18],
+    planes: [
+      { speed: 0, scaleX: .76, top: 88, bottom: 232 },
+      { speed: .12, scaleX: .81, top: 210, bottom: 443 },
+      { speed: .29, scaleX: .86, top: 345, bottom: 593 },
+      { speed: .51, scaleX: .93, top: 470, bottom: 591 },
+      { speed: .75, scaleX: 1, top: 461, bottom: 622 },
+    ],
+    // Overlap adjacent tiles to cover pixel rounding during camera movement.
+    tileOverlap: 1,
+    atmosphere: [0x060e20, 0x263b55, 0x20293a],
+    pavement: [4, 1128, 732, 124, 14],
+    fullHeightPavement: true,
+    foundation: 0x263247,
+    trim: 0x788ea4,
+  },
+};
+const layerKey = (stage, index) => `${stage.folder}-layer-${index + 1}`;
+const pavementFrame = 'pavement';
+
+export function preloadParallaxScenery(scene) {
+  for (const stage of Object.values(stages)) {
+    stage.layers.forEach((name, index) => {
+      scene.load.image(layerKey(stage, index), `${import.meta.env.BASE_URL}assets/backgrounds/${stage.folder}/${name}.png`);
+    });
+  }
+}
+
+export function hasParallaxScenery(levelId) {
+  return Object.hasOwn(stages, levelId);
+}
+
+function atmosphereTexture(scene, stage) {
+  const key = `${stage.folder}-atmosphere`;
+  if (scene.textures.exists(key)) return key;
+  const texture = scene.textures.createCanvas(key, 2, 720);
+  const context = texture.getContext();
+  const gradient = context.createLinearGradient(0, 0, 0, 720);
+  stage.atmosphere.forEach((color, index) => {
+    gradient.addColorStop([0, 2 / 3, 1][index], `#${color.toString(16).padStart(6, '0')}`);
+  });
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 2, 720);
+  texture.refresh();
+  return key;
+}
+
+function foregroundTexture(scene, sourceKey, firstRow, height, vents) {
+  const key = `${sourceKey}-foreground`;
+  if (scene.textures.exists(key)) return key;
+
+  const source = scene.textures.get(sourceKey).getSourceImage();
+  const texture = scene.textures.createCanvas(key, source.width, height);
+  const context = texture.getContext();
+  context.drawImage(source, 0, firstRow, source.width, height, 0, 0, source.width, height);
+
+  // Clear the baked smoke while retaining the dark cables and vent bases.
+  for (const { bounds: [left, right, top, bottom] } of vents) {
+    const width = right - left;
+    const pixels = context.getImageData(left, top, width, bottom - top);
+    const { data } = pixels;
+    for (let offset = 0; offset < data.length; offset += 4) {
+      const brightness = Math.min(data[offset], data[offset + 1], data[offset + 2]);
+      const smoke = Math.max(0, Math.min(1, (brightness - 32) / 30));
+      data[offset + 3] *= 1 - smoke;
+    }
+    context.putImageData(pixels, left, top);
+  }
+  texture.refresh();
+  return key;
+}
+
+function fadedSkylineTexture(scene, sourceKey, firstRow, fadeHeight) {
+  const key = `${sourceKey}-faded`;
+  if (scene.textures.exists(key)) return key;
+  const source = scene.textures.get(sourceKey).getSourceImage();
+  const texture = scene.textures.createCanvas(key, source.width, source.height);
+  const context = texture.getContext();
+  context.drawImage(source, 0, 0);
+  const fade = context.createLinearGradient(0, firstRow, 0, firstRow + fadeHeight);
+  fade.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  fade.addColorStop(1, 'black');
+  context.globalCompositeOperation = 'destination-in';
+  context.fillStyle = fade;
+  context.fillRect(0, 0, source.width, source.height);
+  texture.refresh();
+  return key;
+}
+
+export function thrillerPreviewTexture(scene) {
+  const key = 'thriller-preview';
+  if (scene.textures.exists(key)) return key;
+  const stage = stages[3];
+  const texture = scene.textures.createCanvas(key, 320, 180);
+  const context = texture.getContext();
+  context.scale(.25, .25);
+  const atmosphere = scene.textures.get(atmosphereTexture(scene, stage)).getSourceImage();
+  context.drawImage(atmosphere, 0, 0, 1280, 720);
+  stage.planes.forEach(({ scaleX, top, bottom }, index) => {
+    const [firstRow, lastRow] = stage.rows[index];
+    const inset = stage.insets[index];
+    const sourceKey = layerKey(stage, index);
+    const key = index === 1 ? fadedSkylineTexture(scene, sourceKey, firstRow, stage.skylineFade) : sourceKey;
+    const source = scene.textures.get(key).getSourceImage();
+    const width = source.width - inset * 2;
+    context.drawImage(source, inset, firstRow, width, lastRow - firstRow, 0, top, width * scaleX, bottom - top);
+  });
+  // Crop the preview at the walking surface to feature the scenery.
+  texture.add('scenery', 0, 0, 0, 320, 155);
+  texture.refresh();
+  return key;
+}
+
+export function drawParallaxScenery(scene, courseWidth, gaps) {
+  const stage = stages[scene.level.id];
+  const camera = scene.cameras.main;
+  scene.add.image(0, 0, atmosphereTexture(scene, stage)).setOrigin(0)
+    .setDisplaySize(camera.width, camera.height).setScrollFactor(0).setDepth(-6);
+
+  const streetHeight = camera.height - 620;
+  const key = getPavementKey(scene, stage);
+  const frame = scene.textures.get(key).get(pavementFrame);
+  const streetSectionWidth = 48 * 32;
+  const drawStreet = (start, end) => {
+    scene.add.rectangle(start, 620, end - start, streetHeight, stage.foundation).setOrigin(0).setDepth(-1);
+    for (let x = start; x < end; x += streetSectionWidth) {
+      scene.add.tileSprite(x, 620, Math.min(streetSectionWidth, end - x), streetHeight, key, pavementFrame)
+        .setOrigin(0).setDepth(-1).setAlpha(.6)
+        .setTileScale(
+          stage.fullHeightPavement ? 1 : 48 / frame.width,
+          stage.fullHeightPavement ? streetHeight / frame.height : 24 / frame.height,
+        );
+    }
+  };
+  let streetStart = 0;
+  for (const [x, width] of gaps) {
+    drawStreet(streetStart, x);
+    streetStart = x + width;
+  }
+  drawStreet(streetStart, courseWidth);
+
+  const layerPlanes = stage.planes ?? planes;
+  for (const [index, { speed, scaleX, top, bottom }] of layerPlanes.entries()) {
+    const [firstRow, lastRow] = stage.rows[index];
+    const height = lastRow - firstRow;
+    const foreground = index === layerPlanes.length - 1 ? stage.foreground : undefined;
+    const sourceKey = layerKey(stage, index);
+    let key = sourceKey;
+    if (foreground) key = foregroundTexture(scene, sourceKey, firstRow, height, foreground.vents);
+    if (index === 1 && stage.skylineFade) key = fadedSkylineTexture(scene, sourceKey, firstRow, stage.skylineFade);
+    const texture = scene.textures.get(key);
+    const inset = stage.insets?.[index] ?? (index === 0 || foreground ? 0 : 16);
+    const width = texture.get().width - inset * 2;
+    if (!texture.has('plane')) texture.add('plane', 0, inset, foreground ? 0 : firstRow, width, height);
+    const tileWidth = width * scaleX - (stage.tileOverlap ?? 0);
+    const planeTop = foreground?.top ?? top;
+    const planeBottom = foreground?.bottom ?? (index === 2 ? stage.facadeBottom ?? bottom : bottom);
+    const depth = index - layerPlanes.length;
+    const visibleEnd = camera.width + Math.max(0, courseWidth - camera.width) * speed + 1;
+    for (let x = 0; x < visibleEnd; x += tileWidth) {
+      scene.add.image(x, planeTop, key, 'plane').setOrigin(0).setScale(scaleX, (planeBottom - planeTop) / height)
+        .setScrollFactor(speed, 0).setDepth(depth);
+      foreground?.vents.forEach((vent, ventIndex) => {
+        addPixelSmoke(scene, x + vent.x * scaleX, planeBottom - vent.height, speed, depth, ventIndex);
+      });
+    }
+  }
+}
+
+function getPavementKey(scene, stage) {
+  const [layer, ...bounds] = stage.pavement;
+  const sourceKey = layerKey(stage, layer);
+  const key = `${stage.folder}-pavement`;
+  if (scene.textures.exists(key)) return key;
+  const [x, y, width, height] = bounds;
+  const source = scene.textures.get(sourceKey).getSourceImage();
+  const texture = scene.textures.createCanvas(key, width, height);
+  texture.getContext().drawImage(source, x, y, width, height, 0, 0, width, height);
+  texture.add(pavementFrame, 0, 0, 0, width, height);
+  texture.refresh();
+  return key;
+}
+
+export function drawRecessedStreet(scene, x, width) {
+  const stage = stages[scene.level.id];
+  const top = 620, lowerStreet = 661, depth = lowerStreet - top;
+  const floorHeight = 720 - lowerStreet;
+  const trim = stage?.trim ?? scene.level.accent;
+  scene.add.rectangle(x, top, width, depth, 0x090e1b, .55).setOrigin(0);
+  scene.add.rectangle(x, lowerStreet, width, floorHeight, stage?.foundation ?? scene.level.land).setOrigin(0);
+  if (stage) {
+    const key = getPavementKey(scene, stage);
+    const frame = scene.textures.get(key).get(pavementFrame);
+    scene.add.tileSprite(x, lowerStreet, width, floorHeight, key, pavementFrame).setOrigin(0)
+      .setTileScale(stage.fullHeightPavement ? 1 : 48 / frame.width,
+        (stage.fullHeightPavement ? floorHeight : 24) / frame.height).setAlpha(.75);
+  }
+  scene.add.rectangle(x, lowerStreet, width, 2, trim, .6).setOrigin(0);
+
+  const edges = scene.add.graphics();
+  edges.fillStyle(trim, .36).fillTriangle(x, top, x + 16, lowerStreet, x, lowerStreet);
+  edges.fillStyle(trim, .24).fillTriangle(x + width, top, x + width - 16, lowerStreet, x + width, lowerStreet);
+  edges.lineStyle(2, trim, .85)
+    .lineBetween(x, top, x + 16, lowerStreet)
+    .lineBetween(x + width, top, x + width - 16, lowerStreet);
+}
+
+export function styleParallaxPlatform(scene, block) {
+  const { x, y, width, height } = block;
+  if (scene.level.id === 1 && y < 620) {
+    block.setFillStyle(0x191d3e).setStrokeStyle(1, 0x626baa);
+    scene.add.rectangle(x + 3, y + 5, width - 6, height - 9, 0x2c3a65).setOrigin(0);
+    scene.add.rectangle(x + 3, y + 5, width - 6, 2, 0x526da1).setOrigin(0);
+    scene.add.rectangle(x, y, width, 3, 0xa4edff).setOrigin(0);
+
+    for (let offset = 14; offset < width - 10; offset += 28) {
+      scene.add.rectangle(x + offset, y + height - 4, 10, 2, 0x7287f4).setOrigin(0);
+    }
+
+    const glow = scene.add.rectangle(x - 2, y - 3, width + 4, 9, 0x68dfff, .16).setOrigin(0);
+    if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      scene.tweens.add({
+        targets: glow, alpha: .4, duration: 850, ease: 'Sine.easeInOut', yoyo: true, repeat: -1,
+      });
+    }
+    return;
+  }
+
+  const stage = stages[scene.level.id];
+  const pavementKey = getPavementKey(scene, stage);
+  const texture = scene.textures.get(pavementKey);
+
+  block.setFillStyle(stage.foundation);
+  const surface = scene.add.tileSprite(x, y, width, height, pavementKey, pavementFrame).setOrigin(0);
+  if (stage.fullHeightPavement) {
+    surface.setTileScale(1, height / texture.get(pavementFrame).height).setAlpha(.6);
+  } else if (scene.campaign) {
+    const frame = texture.get(pavementFrame);
+    surface.setTileScale(48 / frame.width, 24 / frame.height);
+  }
+  scene.add.rectangle(x, y, width, 2, stage.trim, 0.85).setOrigin(0);
+}

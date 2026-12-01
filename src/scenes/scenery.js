@@ -1,16 +1,42 @@
-export function scenery(s,l,quality='Alta'){
- const detailStep = quality === 'Baja' ? 3 : quality === 'Media' ? 2 : 1;
- const g=s.add.graphics();g.fillStyle(l.sky).fillRect(0,0,1280,720);
- g.fillStyle(l.accent,.7).fillCircle(845,145,60);g.fillStyle(l.sky,.6).fillCircle(823,128,58);
- g.fillStyle(0xffffff,.035);for(let i=0;i<6;i++)g.fillTriangle(640,0,i*240-150,720,i*240+120,720);
- for(let i=0;i<30;i+=detailStep)g.fillStyle(0xffffff,.25).fillCircle(i*173%1280,i*67%380,1.4);
- g.fillStyle(l.land,.5).fillEllipse(240,510,1100,320).fillEllipse(1130,490,1000,330);
- g.fillStyle(l.land,.8).fillEllipse(410,650,1400,420).fillEllipse(1150,630,1050,400);
- for(let i=0;i<13;i+=detailStep){const x=i*112,y=340+i%3*35;g.fillStyle(0x16252b,.7).fillRect(x,y,12,290);g.fillStyle(l.land);if(l.world===2){g.fillEllipse(x-22,y,110,20).fillEllipse(x+29,y-12,100,23).fillTriangle(x,y,x-60,y-50,x-90,y-30);}else{g.fillTriangle(x+6,y-85,x-60,y+100,x+75,y+100).fillTriangle(x+6,y-20,x-75,y+170,x+90,y+170);}if(l.world===4){g.fillStyle(0xe2f6ff,.7).fillTriangle(x+6,y-85,x-12,y-35,x+24,y-35);for(let j=0;j<4;j++)g.fillStyle(j%2?0xffd57d:0xeb6581).fillCircle(x-20+j*14,y+70+j%2*25,3);}}
- g.fillStyle(l.world===4?0xa5c5d2:0x142f35).fillRect(0,627,1280,93);g.fillStyle(0x07131f,.3).fillEllipse(650,655,700,86);
- if(l.world===1)for(let i=0;i<45;i+=detailStep)g.fillStyle(l.accent,.7).fillCircle(i*89%1280,610+i%4*21,3);
- if(l.world===2){g.lineStyle(2,0x96d7d3,.25);for(let i=0;i<5;i++)g.lineBetween(0,564+i*13,1280,564+i*13);}
+import { drawLevelLandmarks } from '../visuals/levelScenery.js';
+
+const atlasColumns = [0, 482, 965, 1447, 1930];
+const atlasRows = [0, 272, 543, 815];
+
+function campaignPhoto(scene, level) {
+  const key = 'campaign-atlas';
+  const texture = scene.textures.get(key);
+  const frame = `level-${level.id}`;
+  const column = (level.id - 1) % 4;
+  const row = Math.floor((level.id - 1) / 4);
+  if (!texture.has(frame)) {
+    texture.add(frame, 0, atlasColumns[column] + 2, atlasRows[row] + 2,
+      atlasColumns[column + 1] - atlasColumns[column] - 4,
+      atlasRows[row + 1] - atlasRows[row] - 4);
+  }
+  const image = scene.add.image(720, 620, key, frame).setOrigin(.5, 1).setScrollFactor(0);
+  image.setScale(1440 / image.width);
+  scene.add.rectangle(0, 0, 1280, 620, 0x0a0d1a, .16).setOrigin(0).setScrollFactor(0);
+  scene.add.rectangle(0, 620, 1280, 100, level.land).setOrigin(0).setScrollFactor(0);
+  return image;
 }
+
+export function scenery(scene, level, quality = 'Alta') {
+  if (scene.textures.exists('campaign-atlas')) return campaignPhoto(scene, level);
+
+  const detailStep = quality === 'Baja' ? 3 : quality === 'Media' ? 2 : 1;
+  const g = scene.add.graphics().setScrollFactor(0);
+  g.fillStyle(level.sky).fillRect(0, 0, 1280, 720);
+  g.fillStyle(level.accent, .18).fillEllipse(640, 377, 1390, 510);
+  g.fillStyle(level.land, .5).fillEllipse(240, 519, 1100, 306).fillEllipse(1130, 502, 1000, 309);
+  for (let i = 0; i < 34; i += detailStep) {
+    g.fillStyle(0xffffff, .32).fillCircle(i * 173 % 1280, 95 + i * 67 % 282, 1.5);
+  }
+  drawLevelLandmarks(g, level, detailStep);
+  g.fillStyle(level.world === 4 ? 0x789bac : level.land).fillRect(0, 620, 1280, 100);
+  return null;
+}
+
 export function dancer(s,l){
  const c=s.add.container(660,375),g=s.add.graphics();c.add(g);
  g.fillStyle(0x000000,.3).fillEllipse(0,267,160,23);

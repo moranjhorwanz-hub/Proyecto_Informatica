@@ -1,18 +1,38 @@
+import { stageMusic } from '../data/stageMusic.js';
 import { validateSettings } from '../data/settings.js';
-// One original procedural track, with independent music and effects buses.
+
+const worldTracks = {
+  1: 'billie-jean-instrumental.mp3',
+  2: 'smooth-criminal-instrumental.mp3',
+  3: 'thriller-instrumental.mp3',
+  4: 'bad-instrumental.mp3',
+};
+
 export class AudioManager {
   constructor(settings) {
     this.context = null; this.timer = null; this.level = 1;
     this.menuMusic = null; this.damageBuffer = null; this.damageLoading = null;
+    this.worldMusic = null;
+    this.worldPosition = 0;
+    this.awaitingRetry = false;
     this.victoryBuffer = null; this.victoryLoading = null;
     this.jumpBuffer = null; this.jumpLoading = null;
     this.coinBuffer = null; this.coinLoading = null; this.inMenu = false;
     this.musicVoices = new Set(); this.sfxVoices = new Set();
+    this.stageEffectsMuted = false;
     this.settings = validateSettings(settings);
   }
   get muted() { return !this.settings.music; }
   get musicLevel() { return this.muted ? 0 : this.settings.musicVolume * this.settings.masterVolume / 10000; }
-  get effectsLevel() { return this.settings.sfxVolume * this.settings.masterVolume / 10000; }
+  get effectsLevel() {
+    return this.stageEffectsMuted ? 0 : this.settings.sfxVolume * this.settings.masterVolume / 10000;
+  }
+  muteStageEffects(muted) {
+    this.stageEffectsMuted = muted;
+    if (!this.context) return;
+    if (muted) this.stopVoices(this.sfxVoices);
+    this.sfxGain.gain.setValueAtTime(this.effectsLevel, this.context.currentTime);
+  }
   configure(settings) {
     const previous = this.settings.music;
     this.settings = validateSettings(settings);
@@ -21,12 +41,15 @@ export class AudioManager {
       if (this.inMenu && !this.settings.music) this.menuMusic.pause();
       else if (this.inMenu && previous !== this.settings.music) this.menuMusic.play().catch(() => {});
     }
+    if (this.worldMusic) this.worldMusic.volume = this.musicLevel;
     if (!this.context) return;
     this.musicGain.gain.setValueAtTime(this.musicLevel, this.context.currentTime);
     this.sfxGain.gain.setValueAtTime(this.effectsLevel, this.context.currentTime);
-    if (previous !== this.settings.music && !this.inMenu) this.play(this.level);
+    if (previous !== this.settings.music && !this.inMenu && !this.awaitingRetry) {
+      this.play(this.level, this.worldMusic?.currentTime ?? this.worldPosition);
+    }
   }
-  unlock() {
+  unlock(level, position) {
     if (!this.context) {
       this.context = new (window.AudioContext || window.webkitAudioContext)();
       this.musicGain = this.context.createGain(); this.sfxGain = this.context.createGain();
@@ -38,7 +61,10 @@ export class AudioManager {
     this.loadVictorySound();
     this.loadJumpSound();
     this.loadCoinSound();
-    if (this.inMenu) this.playMenu(); else this.play(this.level);
+    this.loadEnemyHitSound();
+    if (level !== undefined) this.play(level, position);
+    else if (this.inMenu) this.playMenu();
+    else if (!this.awaitingRetry && !this.worldMusic) this.play(this.level, this.worldPosition);
   }
   loadDamageSound() {
     return this.loadClip('damage', 1.69, 2.3);
@@ -51,6 +77,9 @@ export class AudioManager {
   }
   loadCoinSound() {
     return this.loadClip('coin', 0.6, 1.2);
+  }
+  loadEnemyHitSound() {
+    return this.loadClip('enemy-hit', 2, 2.45);
   }
   loadClip(name, startTime, endTime) {
     if (this[`${name}Loading`] || !this.context?.decodeAudioData) return this[`${name}Loading`];
@@ -82,6 +111,7 @@ export class AudioManager {
     oscillator.start(); oscillator.stop(c.currentTime + duration);
   }
   playMenu() {
+    this.awaitingRetry = false;
     this.stopMusic(); this.inMenu = true;
     if (!this.menuMusic) {
       this.menuMusic = new Audio(`${import.meta.env.BASE_URL}assets/menu-music.mp3`);
@@ -91,26 +121,65 @@ export class AudioManager {
     if (!this.muted) this.menuMusic.play().catch(() => {});
   }
   stopMenu() { this.inMenu = false; if (this.menuMusic) { this.menuMusic.pause(); this.menuMusic.currentTime = 0; } }
-  play(level) {
+  play(level, position) {
+    // The selector starts playback during the input event. Keep that track
+    // when Phaser creates the level on the next frame.
+    if (!this.muted && this.worldMusic && this.level === level
+      && (position === undefined || position === this.worldPosition)) return;
+    this.awaitingRetry = false;
+    this.worldPosition = position ?? 0;
     this.stopMenu();
     this.stopMusic(); this.level = Number.isInteger(level) && level >= 1 && level <= 12 ? level : 1;
     if (!this.context || this.muted) return;
-    const notes = [[261.63,329.63,392,440],[293.66,369.99,440,493.88],[220,261.63,329.63,392],[261.63,349.23,392,523.25]][Math.floor((this.level - 1) / 3)];
-    let step = 0;
-    const beat = () => { const note = notes[step++ % notes.length] / 2; this.voice([note,note,.5], 'sine', this.musicGain, this.musicVoices, .045); };
-    beat(); this.timer = setInterval(beat, 430 + Math.floor((this.level - 1) / 3) * 35);
+    const trackFile = worldTracks[this.level];
+    if (trackFile && typeof Audio === 'function') {
+      const track = new Audio(`${import.meta.env.BASE_URL}assets/${trackFile}`);
+      this.worldMusic = track;
+      track.loop = true;
+      track.volume = this.musicLevel;
+      track.currentTime = this.worldPosition;
+      track.play().catch(() => {
+        if (this.worldMusic !== track) return;
+        this.stopMusic();
+        this.playStagePattern();
+      });
+      return;
+    }
+    this.playStagePattern();
   }
-  stopMusic() { clearInterval(this.timer); this.timer = null; this.stopVoices(this.musicVoices); }
+  pauseForRetry() {
+    if (!worldTracks[this.level]) return undefined;
+    this.awaitingRetry = true;
+    const position = this.worldMusic?.currentTime ?? this.worldPosition;
+    this.stopMusic();
+    return position;
+  }
+  playStagePattern() {
+    const {notes, tempo, wave} = stageMusic[this.level - 1];
+    let step = 0;
+    const beat = () => { const note = notes[step++ % notes.length] / 2; this.voice([note,note,Math.min(.45, tempo / 1100)], wave, this.musicGain, this.musicVoices, .035); };
+    beat(); this.timer = setInterval(beat, tempo);
+  }
+  stopMusic() {
+    if (this.worldMusic) {
+      this.worldMusic.pause();
+      this.worldMusic = null;
+    }
+    clearInterval(this.timer); this.timer = null; this.stopVoices(this.musicVoices);
+  }
   stopVoices(voices) { for (const voice of voices) { try { voice.stop(); } catch {} } voices.clear(); }
   stop() { this.stopMenu(); this.stopMusic(); this.stopVoices(this.sfxVoices); }
   effect(type) {
     if (!this.context || this.effectsLevel === 0) return;
-    if (type === 'damage' || type === 'victory' || type === 'jump' || type === 'coin') {
+    if (type === 'damage' || type === 'victory' || type === 'jump' || type === 'coin' || type === 'enemy-hit') {
       if (!this[`${type}Buffer`]) {
         if (type === 'damage') this.loadDamageSound();
         else if (type === 'victory') this.loadVictorySound();
         else if (type === 'jump') this.loadJumpSound();
-        else this.loadCoinSound();
+        else if (type === 'coin') this.loadCoinSound();
+        else this.loadEnemyHitSound()?.then(() => {
+          if (this['enemy-hitBuffer']) this.effect('enemy-hit');
+        });
         return;
       }
       const source = this.context.createBufferSource();
@@ -120,7 +189,7 @@ export class AudioManager {
       source.start();
       return;
     }
-    const tones = { jump:[330,660,.15], moonwalk:[520,160,.28], damage:[160,65,.2], hat:[740,300,.16], spin:[260,900,.3], freeze:[1200,600,.22] };
+    const tones = { jump:[330,660,.15], moonwalk:[520,160,.28], damage:[160,65,.2], hat:[740,300,.16], spin:[260,900,.3], freeze:[1200,600,.22], note:[523,784,.18] };
     this.voice(tones[type] || tones.jump, type === 'damage' ? 'triangle' : 'sine', this.sfxGain, this.sfxVoices, .065);
   }
   toggle() {

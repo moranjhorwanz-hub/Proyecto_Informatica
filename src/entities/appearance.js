@@ -1,12 +1,24 @@
 import { findShopItem } from '../data/shopItems.js';
-import { getCharacter } from '../data/characters.js';
 
-// Keep season metadata separate from the outfit, so buying a skin never changes a level.
-export function getAppearance(level, progress) {
-  const skin = findShopItem(progress.equippedSkin);
-  const character = getCharacter(progress);
-  const hasSkin = skin?.type === 'skin' && progress.purchases.includes(skin.id);
-  let appearance = character.id === 'michael' ? { ...level } : { ...level, ...character.look, outfit: character.outfit, textureId: `character-${character.id}` };
-  if (hasSkin) appearance = { ...appearance, color: skin.color, trimColor: skin.trimColor, hatColor: skin.hatColor, outfit: skin.name, textureId: character.id === 'michael' ? `skin-${skin.id}` : `character-${character.id}-skin-${skin.id}` };
-  return appearance;
+const gala = findShopItem('white');
+
+export function getLevelAppearance(level, progress) {
+  const themeSkin = level.themeSkin;
+  const skinId = themeSkin && progress.purchases.includes(themeSkin) ? themeSkin : progress.equippedSkin;
+  return getAppearance(level, skinId);
+}
+
+export function getAppearance(level, skinId) {
+  const item = findShopItem(skinId);
+  const skin = item?.type === 'skin' ? item : gala;
+  return {
+    ...level,
+    color: skin.color,
+    trimColor: skin.trimColor,
+    hatColor: skin.hatColor,
+    outfit: skin.name,
+    textureId: `skin-${skin.id}`,
+    spriteSet: skin.spriteSet,
+    returningPulse: skin.returningPulse,
+  };
 }

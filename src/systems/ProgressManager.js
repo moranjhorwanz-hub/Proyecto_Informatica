@@ -3,7 +3,8 @@ import {readStorage,writeStorage} from '../utils/storage.js';
 import { findShopItem, shopItems } from '../data/shopItems.js';
 import { getCharacter } from '../data/characters.js';
 import { DEFAULT_SETTINGS, validateSettings } from '../data/settings.js';
-export function defaultProgress(){return {version:1,coins:0,unlockedLevels:[1],completedLevels:[],records:{},achievements:[],purchases:[],equippedSkin:null,character:'michael',abilities:['hat','moonwalk'],selectedLevel:1,settings:{...DEFAULT_SETTINGS}};}
+import { CHEST_COUNT, CHEST_COIN_REWARD } from './chestRewards.js';
+export function defaultProgress(){return {version:1,coins:0,unlockedLevels:[1],completedLevels:[],records:{},achievements:[],purchases:['white'],equippedSkin:'white',character:'michael',abilities:['hat','moonwalk'],selectedLevel:1,settings:{...DEFAULT_SETTINGS}};}
 export function validateProgress(raw){
  const base=defaultProgress();
  if(!raw || raw.version!==1) return base;
@@ -16,7 +17,8 @@ export function validateProgress(raw){
  base.completedLevels=ids(raw.completedLevels);
  base.selectedLevel=Number.isInteger(raw.selectedLevel)&&raw.selectedLevel>=1&&raw.selectedLevel<=levels.length?raw.selectedLevel:1;
  base.purchases=Array.isArray(raw.purchases)?[...new Set(raw.purchases.filter(id=>typeof id==='string'&&findShopItem(id)))]:[];
- base.equippedSkin=findShopItem(raw.equippedSkin)?.type==='skin'&&base.purchases.includes(raw.equippedSkin)?raw.equippedSkin:null;
+ if(!base.purchases.includes('white'))base.purchases.push('white');
+ if(base.purchases.includes(raw.equippedSkin)&&findShopItem(raw.equippedSkin)?.type==='skin')base.equippedSkin=raw.equippedSkin;
  base.character=getCharacter({character:raw.character,purchases:base.purchases}).id;
  // Derive abilities from ownership rather than trusting an arbitrary saved ability list.
  for(const item of shopItems)if(item.type==='ability'&&base.purchases.includes(item.id))base.abilities.push(item.ability);
@@ -35,10 +37,17 @@ export const achievementNames={first:'Primer paso',spring:'Primavera completada'
 export class ProgressManager {
  constructor(){this.data=validateProgress(readStorage());}
  selectLevel(id){if(!Number.isInteger(id)||id<1||id>levels.length)return;this.data.selectedLevel=id;return writeStorage(this.data);}
- completeLevel(id,{coins=0,gifts=0,time,lives}={}) {
-  if(!Number.isInteger(id)||!this.data.unlockedLevels.includes(id)||id<1||id>levels.length||!Number.isSafeInteger(time)||time<=0||!Number.isInteger(coins)||coins<0||coins>7||!Number.isInteger(gifts)||gifts<0||gifts>(id===12?3:2))return null;
+ grantChestCoins(amount, save=writeStorage) {
+  if(amount!==CHEST_COIN_REWARD||!Number.isSafeInteger(this.data.coins+amount))return false;
+  const next={...this.data,coins:this.data.coins+amount};
+  try { if(!save(next))return false; } catch { return false; }
+  this.data=next;
+  return true;
+ }
+ completeLevel(id,{coins=0,gifts=0,chestCoins=0,time,lives}={}) {
+  if(!Number.isInteger(id)||!this.data.unlockedLevels.includes(id)||id<1||id>levels.length||!Number.isSafeInteger(time)||time<=0||!Number.isInteger(coins)||coins<0||coins>7||!Number.isInteger(gifts)||gifts<0||gifts>(id===12?3:2)||!Number.isInteger(chestCoins)||chestCoins<0||chestCoins>CHEST_COUNT*CHEST_COIN_REWARD||chestCoins%50!==0)return null;
   const first=!this.data.completedLevels.includes(id);
-  const reward=coins*10+gifts*25+(first?100:0);
+  const reward=coins*10+gifts*25+chestCoins+(first?100:0);
   if(!Number.isSafeInteger(this.data.coins+reward))return null;
   this.data.coins+=reward;
   if(first)this.data.completedLevels.push(id);
