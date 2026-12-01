@@ -1,0 +1,29 @@
+MUNDO 5 — CIUDAD DE NEÓN / CAPAS PARALLAX
+============================================
+Formato de las capas: PNG RGBA real, transparente, 2172 x 724 píxeles.
+Todas las capas tienen el MISMO tamaño y vienen alineadas entre sí.
+Cargar en orden, de atrás hacia delante:
+  01_Cielo_Estrellas_Luna.png
+  02_Rascacielos_Iluminados.png
+  03_Fachadas_Anuncios_Neon.png
+  04_Farolas_Escaparates_Aceras.png
+  05_Reflejos_Humo_Detalles.png
+
+VELOCIDAD SUGERIDA (según cámara / desplazamiento horizontal):
+  Capa 1: 0.05x; capa 2: 0.2x; capa 3: 0.4x; capa 4: 0.7x; capa 5: 1.0x.
+Dibujar color de fondo azul noche (#050a24) detrás de la capa 1.
+Mantener las 5 capas alineadas verticalmente; no recortar la franja transparente.
+
+BALDOSAS QUE SE ILUMINAN AL CAMINAR:
+  Baldosas_Interactivas/Baldosa_Apagada.png
+  Baldosas_Interactivas/Baldosa_Encendida.png
+
+  Cada baldosa puede ser un objeto interactivo sobre el suelo, por delante
+  de las capas. Al detectar que el jugador está encima (solapamiento de
+  la caja de colisión de sus pies con la baldosa), cambiar de imagen APAGADA
+  a ENCENDIDA. Al salir del área, volver a APAGADA de forma instantánea o
+  con una transición breve. Para una animación más suave, variar opacity
+  entre ambas imágenes. Colocar las baldosas en coordenadas del mundo.
+
+Nota: los efectos de iluminación reactiva requieren lógica en el juego;
+las imágenes PNG no se iluminan automáticamente al caminar.

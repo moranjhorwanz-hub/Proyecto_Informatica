@@ -1,0 +1,17 @@
+ENEMIGOS ZOMBIS - SPRITES INDIVIDUALES 16-BIT
+
+Cada enemigo está separado en su propia carpeta. Cada movimiento/ataque
+está en una subcarpeta, y cada fotograma es un PNG diferente.
+
+Todos los fotogramas son PNG RGBA transparentes en un lienzo de 256x256.
+Orden de animación: *_01.png, *_02.png, *_03.png, *_04.png.
+
+01_Zombi: quieto, caminar, aranazo, mordida, recibir dano, derrota.
+02_Hombre_Lobo: quieto, caminar, zarpazo, salto, recibir dano, derrota.
+03_Zombi_Bailarin: quieto, caminar, giro, baile de ataque, recibir dano, derrota.
+04_Rey_de_los_Muertos: quieto, caminar, invocacion, golpe de suelo,
+  ataque giratorio, recibir dano, derrota.
+
+Usa animaciones.json para conocer rutas, duraciones sugeridas y orden de fotogramas.
+Las animaciones son ilustraciones, no implementan por sí mismas colisiones ni daño.
+Al reproducir los fotogramas, conserva un mismo punto de apoyo en el juego.

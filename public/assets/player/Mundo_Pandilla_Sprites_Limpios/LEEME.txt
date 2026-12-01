@@ -1,0 +1,13 @@
+MUNDO PANDILLA — SPRITES INDIVIDUALES LIMPIOS
+
+Cada personaje tiene su carpeta, con subcarpetas por movimiento o ataque.
+Cada fotograma es un PNG de 256 x 256 con transparencia alfa real.
+Los archivos se ordenan por número: _01, _02, _03, etc.
+
+Personajes:
+- 01_Pandillero: Quieto, Caminar, Punetazo, Patada, Recibir dano, Derrota.
+- 02_Peleador_Callejero: Quieto, Caminar, Combo, Embestida, Recibir dano, Derrota.
+- 03_Maton_Con_Cadena: Quieto, Caminar, Latigazo, Golpe circular, Recibir dano, Derrota.
+- 04_Lider_De_La_Pandilla: Quieto, Caminar, Combo rapido, Patada giratoria, Embestida, Recibir dano, Derrota.
+
+Importante: son fotogramas extraidos del diseno visual original. La hoja original no era una animacion preparada con registro perfecto entre poses: puede requerirse ajustar anclas/puntos de pivote y hitboxes en el motor. Usa animaciones.json para localizar cada secuencia.

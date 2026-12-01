@@ -1,0 +1,15 @@
+SPRITES ENEMIGOS - MUNDO URBANO
+================================
+Cada enemigo tiene su carpeta. Dentro de cada carpeta, cada movimiento y ataque tiene su propia subcarpeta.
+CADA PNG es un fotograma independiente de tamaño uniforme dentro de ese enemigo, con canal alfa real (sin fondo).
+Orden: los archivos terminados en _01.png, _02.png, etc. van en secuencia.
+
+01_Sombra_Urbana: quieto, caminar, ataque_1_garras, ataque_2_sombra, recibir_dano, derrota.
+02_Gato_Negro: quieto, caminar, correr, saltar, ataque_1_salto, ataque_2_aranazo, recibir_dano, derrota.
+03_Bailarin_Oscuro: quieto, caminar, correr, saltar, ataque_1_golpe, ataque_2_patada, ataque_3_deslizar, recibir_dano, derrota.
+04_Misterioso_del_Callejon_Jefe: quieto, caminar, teletransporte, ataque_1_proyectil, ataque_2_onda, ataque_3_circulo, recibir_dano, derrota.
+
+Sugerencia de velocidad: quieto 4 FPS, caminar 8 FPS, correr 10 FPS, saltar 8 FPS, ataques 10 FPS, recibir dano 8 FPS, derrota 7 FPS.
+Las animaciones se extrajeron de una hoja de diseño generada con IA. Puede haber pequeñas diferencias entre fotogramas. 
+Para juego en navegador, usar imageRendering = 'pixelated' y dibujar cada PNG a la misma anchura/altura dentro de un enemigo.
+Sprites de derrota: no se repiten en bucle; ataques: se pueden reiniciar al activar el movimiento.
