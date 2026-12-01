@@ -1,4 +1,4 @@
-﻿// Stable IDs preserve existing unlocks and records. Songs are thematic references;
+// Stable IDs preserve existing unlocks and records. Songs are thematic references;
 // the game plays original instrumental music, not the original recordings.
 const worlds = [
  {name:'Primavera', sky:0x183c46, land:0x275c4b, accent:0xf5aab6},
@@ -11,7 +11,7 @@ const stages = [
  ['Smooth Criminal','Smooth Criminal',0x091322,0xffcc8b,'white'],
  ['Thriller','Thriller',0x24243e,0xf1a057,'thriller'],
  ['Bad','Bad',0x060e20,0xf17d68,'bad'],
- ['Noche de baile','Rock with You',0x20365c,0x9ee3f3],
+ ['Beat It','Beat It',0x150b11,0xff9854],
  ['Gran escenario','Wanna Be Startin’ Somethin’',0x433455,0xffcf72],
  ['Bosque encantado','Black or White',0x24243e,0xf1a057],
  ['Festival del ritmo','Don’t Stop ’Til You Get Enough',0x1b3041,0xc4dfe8],

@@ -84,6 +84,27 @@ const stages = {
     foundation: 0x263247,
     trim: 0x788ea4,
   },
+  5: {
+    folder: 'beat-it',
+    layers: ['cielo', 'horizonte', 'fabrica', 'patio', 'tuberias'],
+    rows: [[171, 551], [250, 475], [228, 596], [229, 537], [418, 724]],
+    insets: [16, 30, 14, 16, 2],
+    skyFade: 85,
+    skylineFade: 76,
+    planes: [
+      { speed: 0, scaleX: .6, top: -2, bottom: 247 },
+      { speed: .12, scaleX: .78, top: 164, bottom: 491 },
+      { speed: .3, scaleX: .82, top: 288, bottom: 571 },
+      { speed: .54, scaleX: .89, top: 411, bottom: 609 },
+      { speed: .76, scaleX: .94, top: 474, bottom: 623 },
+    ],
+    tileOverlap: 1,
+    atmosphere: [0x150b11, 0x471c22, 0x302228],
+    pavement: [4, 1202, 701, 154, 21],
+    fullHeightPavement: true,
+    foundation: 0x2f2329,
+    trim: 0xb47657,
+  },
 };
 const layerKey = (stage, index) => `${stage.folder}-layer-${index + 1}`;
 const pavementFrame = 'pavement';
@@ -140,14 +161,14 @@ function foregroundTexture(scene, sourceKey, firstRow, height, vents) {
   return key;
 }
 
-function fadedSkylineTexture(scene, sourceKey, firstRow, fadeHeight) {
+function fadedLayerTexture(scene, sourceKey, edgeRow, fadeHeight) {
   const key = `${sourceKey}-faded`;
   if (scene.textures.exists(key)) return key;
   const source = scene.textures.get(sourceKey).getSourceImage();
   const texture = scene.textures.createCanvas(key, source.width, source.height);
   const context = texture.getContext();
   context.drawImage(source, 0, 0);
-  const fade = context.createLinearGradient(0, firstRow, 0, firstRow + fadeHeight);
+  const fade = context.createLinearGradient(0, edgeRow, 0, edgeRow + fadeHeight);
   fade.addColorStop(0, 'rgba(0, 0, 0, 0)');
   fade.addColorStop(1, 'black');
   context.globalCompositeOperation = 'destination-in';
@@ -170,7 +191,7 @@ export function thrillerPreviewTexture(scene) {
     const [firstRow, lastRow] = stage.rows[index];
     const inset = stage.insets[index];
     const sourceKey = layerKey(stage, index);
-    const key = index === 1 ? fadedSkylineTexture(scene, sourceKey, firstRow, stage.skylineFade) : sourceKey;
+    const key = index === 1 ? fadedLayerTexture(scene, sourceKey, firstRow, stage.skylineFade) : sourceKey;
     const source = scene.textures.get(key).getSourceImage();
     const width = source.width - inset * 2;
     context.drawImage(source, inset, firstRow, width, lastRow - firstRow, 0, top, width * scaleX, bottom - top);
@@ -217,7 +238,8 @@ export function drawParallaxScenery(scene, courseWidth, gaps) {
     const sourceKey = layerKey(stage, index);
     let key = sourceKey;
     if (foreground) key = foregroundTexture(scene, sourceKey, firstRow, height, foreground.vents);
-    if (index === 1 && stage.skylineFade) key = fadedSkylineTexture(scene, sourceKey, firstRow, stage.skylineFade);
+    if (index === 0 && stage.skyFade) key = fadedLayerTexture(scene, sourceKey, lastRow, -stage.skyFade);
+    if (index === 1 && stage.skylineFade) key = fadedLayerTexture(scene, sourceKey, firstRow, stage.skylineFade);
     const texture = scene.textures.get(key);
     const inset = stage.insets?.[index] ?? (index === 0 || foreground ? 0 : 16);
     const width = texture.get().width - inset * 2;

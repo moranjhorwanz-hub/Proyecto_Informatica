@@ -41,7 +41,7 @@ export default class GameScene extends Phaser.Scene {
     this.finished = false;
     this.dead = false;
     const { audio } = this.services;
-    audio.muteStageEffects(this.level.id === 4);
+    audio.muteStageEffects([4, 5].includes(this.level.id));
     audio.play(this.level.id, data.musicPosition);
     this.events.once('shutdown', () => {
       if (audio.worldMusic) audio.stopMusic();

@@ -192,6 +192,8 @@ Thriller|Thriller|Thriller
 Smooth Criminal|Smooth Criminal|Smooth Criminal
 Traje de Smooth Criminal|Smooth Criminal outfit|Tenue de Smooth Criminal
 Traje de Billie Jean|Billie Jean outfit|Tenue de Billie Jean
+Traje rojo sin sombrero|Hatless red outfit|Tenue rouge sans chapeau
+Chaqueta roja con cremalleras plateadas, camiseta celeste y jeans azules.|Red jacket with silver zippers, a light blue shirt and blue jeans.|Veste rouge à fermetures argentées, t-shirt bleu clair et jean bleu.
 Traje de Thriller|Thriller outfit|Tenue de Thriller
 Traje BAD|BAD outfit|Tenue BAD
 Chaqueta negra con hebillas y pantalones con franjas rojas.|Black jacket with buckles and trousers with red stripes.|Veste noire à boucles et pantalon à bandes rouges.

@@ -6,6 +6,7 @@ const worldTracks = {
   2: 'smooth-criminal-instrumental.mp3',
   3: 'thriller-instrumental.mp3',
   4: 'bad-instrumental.mp3',
+  5: 'beat-it-instrumental.mp3',
 };
 
 export class AudioManager {

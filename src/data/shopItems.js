@@ -6,6 +6,7 @@ export const shopItems = Object.freeze([
   { id: 'billie-jean', type: 'skin', name: 'Traje de Billie Jean', price: 0, spriteSet: 'billie-jean', hatColor: 0x292431, description: 'Chaqueta negra de lentejuelas, camiseta blanca, guante plateado y sombrero negro.' },
   { id: 'thriller', type: 'skin', name: 'Traje de Thriller', price: 0, spriteSet: 'thriller', returningPulse: true, hatColor: 0x292431, description: 'Chaqueta y pantalones rojos con detalles negros.' },
   { id: 'bad', type: 'skin', name: 'Traje BAD', price: 0, spriteSet: 'bad', hatColor: 0x292431, description: 'Chaqueta negra con hebillas y pantalones con franjas rojas.' },
+  { id: 'red-jacket', type: 'skin', name: 'Traje rojo sin sombrero', price: 0, spriteSet: 'red-jacket', hatColor: 0x292431, description: 'Chaqueta roja con cremalleras plateadas, camiseta celeste y jeans azules.' },
 ].map(item => Object.freeze(item)));
 
 export const findShopItem = id => shopItems.find(item => item.id === id);

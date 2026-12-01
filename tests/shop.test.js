@@ -19,7 +19,7 @@ test('shield purchase costs coins and persists', () => {
 });
 test('Smooth Criminal is equipped for free by default', () => {
   const { progress, shop } = setup(0);
-  assert.deepEqual(shop.catalog.filter(item => item.type === 'skin').map(item => item.id), ['white', 'billie-jean', 'thriller', 'bad']);
+  assert.deepEqual(shop.catalog.filter(item => item.type === 'skin').map(item => item.id), ['white', 'billie-jean', 'thriller', 'bad', 'red-jacket']);
   assert.deepEqual(progress.data.purchases, ['white']);
   assert.equal(progress.data.equippedSkin, 'white');
   assert.equal(shop.buy('white').reason, 'already-owned');
