@@ -1,0 +1,18 @@
+PERSONAJE CON CHAQUETA ROJA Y JEANS - SIN SOMBRERO
+=================================================
+
+Incluye 45 sprites transparentes, uno por archivo PNG.
+Traje: chaqueta roja con cremalleras plateadas, camiseta celeste con ilustracion,
+      jeans azules, cinturon negro y zapatos negros. SIN SOMBRERO.
+
+01_PNG_Separados/: cada sprite individual recortado con margen pequeno.
+02_PNG_Tamano_Uniforme/: los mismos 45 sprites en lienzos transparentes de 180x290 px.
+                      Usa estos si necesitas fotogramas de medidas iguales.
+Hoja_Completa_Sin_Sombrero.png: sprites juntos, como referencia.
+Vista_Previa.jpg: indice numerado para ver las poses.
+INDICE_DE_ARCHIVOS.json: lista con nombre, numero, fila y categoria.
+
+Los fotogramas estan ordenados segun su posicion en la imagen original,
+de izquierda a derecha, de arriba abajo.
+La generacion no garantiza una animacion perfectamente continua; revisa las
+poses en tu motor y ajusta duraciones segun convenga.
