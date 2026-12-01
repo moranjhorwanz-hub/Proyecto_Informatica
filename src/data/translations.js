@@ -190,6 +190,9 @@ Nieve desbloqueada y guardada. Ya puedes usar L en campaña.|Snow unlocked and s
 Traje guardado. Pulsa de nuevo para equiparlo.|Outfit saved. Press again to equip it.|Tenue enregistrée. Appuyez encore pour l'équiper.
 Thriller|Thriller|Thriller
 Smooth Criminal|Smooth Criminal|Smooth Criminal
+Billie Jean|Billie Jean|Billie Jean
+Bad|Bad|Bad
+Beat It|Beat It|Beat It
 Traje de Smooth Criminal|Smooth Criminal outfit|Tenue de Smooth Criminal
 Traje de Billie Jean|Billie Jean outfit|Tenue de Billie Jean
 Traje rojo sin sombrero|Hatless red outfit|Tenue rouge sans chapeau

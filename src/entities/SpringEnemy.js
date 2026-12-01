@@ -60,14 +60,21 @@ const patterns = {
   punk: ['jab', 'streetKick'],
   streetFighter: ['streetCombo', 'streetRush'],
   chainBruiser: ['chainWhip', 'chainSwing'],
+  factoryPunk: ['jab', 'streetKick'],
+  factoryFighter: ['streetCombo', 'streetRush'],
+  factoryBruiser: ['punch', 'wolfJump'],
 };
 
+const gangLeaderAttacks = {
+  leaderCombo: moves.leaderCombo, leaderSpin: moves.leaderSpin,
+  leaderRush: { ...moves.leaderRush, minRange: 170 },
+};
 const bossAttacks = {
   mystery: { aura: moves.aura, eruption: moves.eruption, volley: { ...moves.volley, minRange: 175 } },
   club: { combo: moves.combo, bossRush: moves.bossRush, wave: { ...moves.wave, minRange: 195 } },
   deadKing: { groundSlam: moves.groundSlam, kingSpin: moves.kingSpin, summon: { ...moves.summon, minRange: 220 } },
-  gangLeader: { leaderCombo: moves.leaderCombo, leaderSpin: moves.leaderSpin,
-    leaderRush: { ...moves.leaderRush, minRange: 170 } },
+  gangLeader: gangLeaderAttacks,
+  factoryLeader: gangLeaderAttacks,
 };
 
 export default class SpringEnemy extends SnowEnemy {

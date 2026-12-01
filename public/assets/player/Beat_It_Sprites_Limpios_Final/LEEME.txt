@@ -1,0 +1,12 @@
+PACK DE SPRITES BEAT IT - PANDILLEROS DE LOS ANOS 80
+
+Cada PNG contiene un solo fotograma. Fondos 100% transparentes.
+Los personajes se recortaron del ultimo diseno aprobado, sin los retratos ni los titulos.
+Todas las imagenes tienen 256 x 256 pixeles, RGBA; estan centradas, escaladas con NEAREST y numeradas.
+
+Carpetas: 01_Pandillero (punetazo, patada), 02_Peleador (combo, embestida), 03_Maton (golpe fuerte, salto), 04_Lider_de_la_Pandilla (combo de golpes, patada giratoria, embestida).
+Incluye tambien quieto, caminar, recibir dano y derrota.
+
+animaciones.json: rutas y FPS sugeridos.
+
+AVISO: Los fotogramas provienen de la hoja de referencia, no se inventan posiciones intermedias. Para una animacion mas fluida se deben dibujar fotogramas nuevos.

@@ -84,7 +84,7 @@ test('Smooth Criminal is worn across seasons without changing level identity or 
     assert.equal(dressed.track, level.track);
     assert.equal(dressed.sky, level.sky);
     assert.equal(dressed.textureId, 'skin-white');
-    assert.equal(dressed.outfit, 'Traje de Smooth Criminal');
+    assert.equal(dressed.outfit, 'Smooth Criminal');
     assert.equal(dressed.color, 0xf4f0e7);
     assert.equal(JSON.stringify(level), before);
   }

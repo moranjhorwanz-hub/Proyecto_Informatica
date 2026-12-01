@@ -1,0 +1,264 @@
+{
+  "titulo": "Enemigos Beat It - Pandilla anos 80",
+  "tamanio_px": [
+    256,
+    256
+  ],
+  "formato": "PNG RGBA (fondo transparente)",
+  "enemigos": {
+    "01_Pandillero": {
+      "quieto": {
+        "carpeta": "01_Quieto",
+        "cantidad": 2,
+        "fps_sugeridos": 5,
+        "archivos": [
+          "01_Quieto/quieto_01.png",
+          "01_Quieto/quieto_02.png"
+        ]
+      },
+      "caminar": {
+        "carpeta": "02_Caminar",
+        "cantidad": 4,
+        "fps_sugeridos": 9,
+        "archivos": [
+          "02_Caminar/caminar_01.png",
+          "02_Caminar/caminar_02.png",
+          "02_Caminar/caminar_03.png",
+          "02_Caminar/caminar_04.png"
+        ]
+      },
+      "punetazo": {
+        "carpeta": "03_Ataque_1_Punetazo",
+        "cantidad": 3,
+        "fps_sugeridos": 12,
+        "archivos": [
+          "03_Ataque_1_Punetazo/punetazo_01.png",
+          "03_Ataque_1_Punetazo/punetazo_02.png",
+          "03_Ataque_1_Punetazo/punetazo_03.png"
+        ]
+      },
+      "patada": {
+        "carpeta": "04_Ataque_2_Patada",
+        "cantidad": 3,
+        "fps_sugeridos": 12,
+        "archivos": [
+          "04_Ataque_2_Patada/patada_01.png",
+          "04_Ataque_2_Patada/patada_02.png",
+          "04_Ataque_2_Patada/patada_03.png"
+        ]
+      },
+      "recibir_dano": {
+        "carpeta": "05_Recibir_Dano",
+        "cantidad": 2,
+        "fps_sugeridos": 5,
+        "archivos": [
+          "05_Recibir_Dano/recibir_dano_01.png",
+          "05_Recibir_Dano/recibir_dano_02.png"
+        ]
+      },
+      "derrota": {
+        "carpeta": "06_Derrota",
+        "cantidad": 3,
+        "fps_sugeridos": 5,
+        "archivos": [
+          "06_Derrota/derrota_01.png",
+          "06_Derrota/derrota_02.png",
+          "06_Derrota/derrota_03.png"
+        ]
+      }
+    },
+    "02_Peleador": {
+      "quieto": {
+        "carpeta": "01_Quieto",
+        "cantidad": 2,
+        "fps_sugeridos": 5,
+        "archivos": [
+          "01_Quieto/quieto_01.png",
+          "01_Quieto/quieto_02.png"
+        ]
+      },
+      "caminar": {
+        "carpeta": "02_Caminar",
+        "cantidad": 4,
+        "fps_sugeridos": 9,
+        "archivos": [
+          "02_Caminar/caminar_01.png",
+          "02_Caminar/caminar_02.png",
+          "02_Caminar/caminar_03.png",
+          "02_Caminar/caminar_04.png"
+        ]
+      },
+      "combo": {
+        "carpeta": "03_Ataque_1_Combo",
+        "cantidad": 3,
+        "fps_sugeridos": 12,
+        "archivos": [
+          "03_Ataque_1_Combo/combo_01.png",
+          "03_Ataque_1_Combo/combo_02.png",
+          "03_Ataque_1_Combo/combo_03.png"
+        ]
+      },
+      "embestida": {
+        "carpeta": "04_Ataque_2_Embestida",
+        "cantidad": 3,
+        "fps_sugeridos": 12,
+        "archivos": [
+          "04_Ataque_2_Embestida/embestida_01.png",
+          "04_Ataque_2_Embestida/embestida_02.png",
+          "04_Ataque_2_Embestida/embestida_03.png"
+        ]
+      },
+      "recibir_dano": {
+        "carpeta": "05_Recibir_Dano",
+        "cantidad": 2,
+        "fps_sugeridos": 5,
+        "archivos": [
+          "05_Recibir_Dano/recibir_dano_01.png",
+          "05_Recibir_Dano/recibir_dano_02.png"
+        ]
+      },
+      "derrota": {
+        "carpeta": "06_Derrota",
+        "cantidad": 3,
+        "fps_sugeridos": 5,
+        "archivos": [
+          "06_Derrota/derrota_01.png",
+          "06_Derrota/derrota_02.png",
+          "06_Derrota/derrota_03.png"
+        ]
+      }
+    },
+    "03_Maton": {
+      "quieto": {
+        "carpeta": "01_Quieto",
+        "cantidad": 2,
+        "fps_sugeridos": 5,
+        "archivos": [
+          "01_Quieto/quieto_01.png",
+          "01_Quieto/quieto_02.png"
+        ]
+      },
+      "caminar": {
+        "carpeta": "02_Caminar",
+        "cantidad": 3,
+        "fps_sugeridos": 9,
+        "archivos": [
+          "02_Caminar/caminar_01.png",
+          "02_Caminar/caminar_02.png",
+          "02_Caminar/caminar_03.png"
+        ]
+      },
+      "golpe_fuerte": {
+        "carpeta": "03_Ataque_1_Golpe_Fuerte",
+        "cantidad": 3,
+        "fps_sugeridos": 12,
+        "archivos": [
+          "03_Ataque_1_Golpe_Fuerte/golpe_fuerte_01.png",
+          "03_Ataque_1_Golpe_Fuerte/golpe_fuerte_02.png",
+          "03_Ataque_1_Golpe_Fuerte/golpe_fuerte_03.png"
+        ]
+      },
+      "salto": {
+        "carpeta": "04_Ataque_2_Salto",
+        "cantidad": 4,
+        "fps_sugeridos": 12,
+        "archivos": [
+          "04_Ataque_2_Salto/salto_01.png",
+          "04_Ataque_2_Salto/salto_02.png",
+          "04_Ataque_2_Salto/salto_03.png",
+          "04_Ataque_2_Salto/salto_04.png"
+        ]
+      },
+      "recibir_dano": {
+        "carpeta": "05_Recibir_Dano",
+        "cantidad": 2,
+        "fps_sugeridos": 5,
+        "archivos": [
+          "05_Recibir_Dano/recibir_dano_01.png",
+          "05_Recibir_Dano/recibir_dano_02.png"
+        ]
+      },
+      "derrota": {
+        "carpeta": "06_Derrota",
+        "cantidad": 3,
+        "fps_sugeridos": 5,
+        "archivos": [
+          "06_Derrota/derrota_01.png",
+          "06_Derrota/derrota_02.png",
+          "06_Derrota/derrota_03.png"
+        ]
+      }
+    },
+    "04_Lider_de_la_Pandilla": {
+      "quieto": {
+        "carpeta": "01_Quieto",
+        "cantidad": 2,
+        "fps_sugeridos": 5,
+        "archivos": [
+          "01_Quieto/quieto_01.png",
+          "01_Quieto/quieto_02.png"
+        ]
+      },
+      "caminar": {
+        "carpeta": "02_Caminar",
+        "cantidad": 3,
+        "fps_sugeridos": 9,
+        "archivos": [
+          "02_Caminar/caminar_01.png",
+          "02_Caminar/caminar_02.png",
+          "02_Caminar/caminar_03.png"
+        ]
+      },
+      "combo_de_golpes": {
+        "carpeta": "03_Ataque_1_Combo_de_Golpes",
+        "cantidad": 5,
+        "fps_sugeridos": 12,
+        "archivos": [
+          "03_Ataque_1_Combo_de_Golpes/combo_de_golpes_01.png",
+          "03_Ataque_1_Combo_de_Golpes/combo_de_golpes_02.png",
+          "03_Ataque_1_Combo_de_Golpes/combo_de_golpes_03.png",
+          "03_Ataque_1_Combo_de_Golpes/combo_de_golpes_04.png",
+          "03_Ataque_1_Combo_de_Golpes/combo_de_golpes_05.png"
+        ]
+      },
+      "patada_giratoria": {
+        "carpeta": "04_Ataque_2_Patada_Giratoria",
+        "cantidad": 3,
+        "fps_sugeridos": 12,
+        "archivos": [
+          "04_Ataque_2_Patada_Giratoria/patada_giratoria_01.png",
+          "04_Ataque_2_Patada_Giratoria/patada_giratoria_02.png",
+          "04_Ataque_2_Patada_Giratoria/patada_giratoria_03.png"
+        ]
+      },
+      "embestida": {
+        "carpeta": "05_Ataque_3_Embestida",
+        "cantidad": 3,
+        "fps_sugeridos": 12,
+        "archivos": [
+          "05_Ataque_3_Embestida/embestida_01.png",
+          "05_Ataque_3_Embestida/embestida_02.png",
+          "05_Ataque_3_Embestida/embestida_03.png"
+        ]
+      },
+      "recibir_dano": {
+        "carpeta": "06_Recibir_Dano",
+        "cantidad": 2,
+        "fps_sugeridos": 5,
+        "archivos": [
+          "06_Recibir_Dano/recibir_dano_01.png",
+          "06_Recibir_Dano/recibir_dano_02.png"
+        ]
+      },
+      "derrota": {
+        "carpeta": "07_Derrota",
+        "cantidad": 2,
+        "fps_sugeridos": 5,
+        "archivos": [
+          "07_Derrota/derrota_01.png",
+          "07_Derrota/derrota_02.png"
+        ]
+      }
+    }
+  }
+}

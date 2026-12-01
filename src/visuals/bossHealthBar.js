@@ -52,7 +52,7 @@ function registerHealthTextures(scene, { artwork, top, height: artworkHeight, fi
 }
 
 export function createBossHealthBar(scene, kind) {
-  const style = bars[kind];
+  const style = bars[kind === 'factoryLeader' ? 'gangLeader' : kind];
   if (!style) return null;
   const { artwork, top, fillBounds, scale } = style;
   const emptyArtwork = `${artwork}-empty`;

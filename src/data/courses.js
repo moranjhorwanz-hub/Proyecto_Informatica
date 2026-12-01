@@ -194,3 +194,24 @@ bad.boss = {
  left: gangArenaStart + 125, right: bad.width - 100, health: 18,
  arenaSection: bad.sections.length - 1,
 };
+
+const beatIt = courses[5];
+const factoryPatrols = ['factoryPunk', 'factoryFighter', 'factoryBruiser'];
+const factoryArenaStart = beatIt.width - 416;
+const factoryFloor = beatIt.platforms.find(([x, y, width]) => y === 620 && x + width === beatIt.width);
+factoryFloor[2] += 150;
+beatIt.width += 150;
+beatIt.goal = beatIt.width - 130;
+beatIt.enemies = beatIt.enemies.map(([x, left, right], index) => [
+ x, left, Math.min(right, factoryArenaStart - 100), factoryPatrols[index % factoryPatrols.length],
+]);
+beatIt.hazards = beatIt.hazards.filter(([x,, width]) => x + width <= factoryArenaStart);
+beatIt.sections.at(-1).end = factoryArenaStart;
+beatIt.sections.push({
+ name: 'La fábrica', start: factoryArenaStart, end: beatIt.width, spawn: [factoryArenaStart + 64, 600],
+});
+beatIt.boss = {
+ kind: 'factoryLeader', name: 'Líder de la Pandilla', x: beatIt.width - 215,
+ left: factoryArenaStart + 110, right: beatIt.width - 90, health: 20,
+ arenaSection: beatIt.sections.length - 1,
+};
