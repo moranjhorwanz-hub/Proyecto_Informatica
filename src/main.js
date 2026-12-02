@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import './styles/style.css';
 import BootScene from './scenes/BootScene.js';
 import MenuScene from './scenes/MenuScene.js';
 import LevelSelectScene from './scenes/LevelSelectScene.js';

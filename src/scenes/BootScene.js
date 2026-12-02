@@ -10,10 +10,20 @@ import { preloadMicrophones, registerMicrophones } from '../visuals/microphonePi
 import { registerVinylPickup } from '../visuals/vinylPickup.js';
 import { goalStageTexture } from '../visuals/goalStage.js';
 
+const loadingAnimationDuration = 3750;
+
 export default class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
 
   preload() {
+    const loadingScreen = document.getElementById('game-loading');
+    const loadingImage = loadingScreen.querySelector('img');
+    this.loadingScreen = loadingScreen;
+    this.loadingAnimationEnd = loadingImage.decode().then(
+      () => performance.now() + loadingAnimationDuration,
+      () => 0,
+    );
+
     preloadPlayerSprites(this);
     preloadParallaxScenery(this);
     preloadSpringSprites(this);
@@ -47,6 +57,23 @@ export default class BootScene extends Phaser.Scene {
     registerVinylPickup(this);
     // Use six spikes from the strip so the tips stay distinct at gameplay scale.
     this.textures.get('neon-spikes').add('trap', 0, 180, 249, 731, 254);
-    this.scene.start('Menu');
+    this.showMenu();
+  }
+
+  async showMenu() {
+    // Let the game open if an unusually slow request holds up the splash image.
+    let imageTimeout;
+    const animationEnd = await Promise.race([
+      this.loadingAnimationEnd,
+      new Promise(resolve => { imageTimeout = window.setTimeout(() => resolve(0), 1500); }),
+    ]);
+    window.clearTimeout(imageTimeout);
+    const remaining = animationEnd - performance.now();
+    const finishLoading = () => {
+      this.loadingScreen.remove();
+      this.scene.start('Menu');
+    };
+    if (remaining > 0) this.time.delayedCall(remaining, finishLoading);
+    else finishLoading();
   }
 }
