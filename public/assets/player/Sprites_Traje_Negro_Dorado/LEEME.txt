@@ -1,0 +1,16 @@
+Sprites del traje negro y dorado
+Total: 45 sprites PNG con fondo transparente.
+Cada sprite fue separado de la hoja principal y organizado por carpetas.
+Tamano uniforme de cada sprite: 180x257 px.
+
+01_Caminar: 5 archivos
+02_Toque_Cabeza: 7 archivos
+03_Saltos: 5 archivos
+04_Giros_Espalda: 5 archivos
+05_Pose_Victoria: 2 archivos
+06_Agacharse: 3 archivos
+07_Correr: 2 archivos
+08_Patadas: 6 archivos
+09_Gestos_Brazo: 2 archivos
+10_Baile_Base: 7 archivos
+11_Baile_Final: 2 archivos

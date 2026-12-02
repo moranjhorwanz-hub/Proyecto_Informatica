@@ -1,3 +1,4 @@
+import { levels } from '../data/levels.js';
 import { stageMusic } from '../data/stageMusic.js';
 import { validateSettings } from '../data/settings.js';
 
@@ -130,7 +131,7 @@ export class AudioManager {
     this.awaitingRetry = false;
     this.worldPosition = position ?? 0;
     this.stopMenu();
-    this.stopMusic(); this.level = Number.isInteger(level) && level >= 1 && level <= 12 ? level : 1;
+    this.stopMusic(); this.level = Number.isInteger(level) && level >= 1 && level <= levels.length ? level : 1;
     if (!this.context || this.muted) return;
     const trackFile = worldTracks[this.level];
     if (trackFile && typeof Audio === 'function') {

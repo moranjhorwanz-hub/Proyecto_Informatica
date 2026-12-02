@@ -66,7 +66,22 @@ const redJacketPoses = {
   celebrate: { group: 'celebrar', count: 1 },
 };
 
-const outfitPoses = { 'billie-jean': billieJeanPoses, thriller: thrillerPoses, bad: badPoses, 'red-jacket': redJacketPoses };
+const specialPoses = {
+  idle: { group: 'baile_base', start: 7 },
+  walk: { group: 'caminar', count: 5 },
+  hurt: { group: 'toque_cabeza' },
+  dance: { group: 'toque_cabeza', count: 7 },
+  jump: { group: 'saltos' },
+  spin: { group: 'giros_espalda' },
+  crouch: { group: 'agacharse' },
+  run: { group: 'correr' },
+  kick: { group: 'patadas', count: 6 },
+  hat: { group: 'gestos_brazo' },
+  moonwalk: { group: 'baile_base' },
+  celebrate: { group: 'pose_victoria', count: 2 },
+};
+const customPoses = { 'red-jacket': redJacketPoses, special: specialPoses };
+const outfitPoses = { 'billie-jean': billieJeanPoses, thriller: thrillerPoses, bad: badPoses, ...customPoses };
 const menuOutfitLayouts = {
   'billie-jean': { scale: billieJeanPoses.idle.scale, floor: 174, filter: Phaser.Textures.FilterMode.NEAREST },
   ...outfitLayouts,
@@ -110,7 +125,7 @@ export function getPlayerSpritePrefix(scene, appearance, { preview = false } = {
           const frame = sourceKey(poseFrame?.group ?? outfitPose?.group ?? group, number);
           const source = `${appearance.spriteSet}-${frame}`;
           if (layout) registerSpriteFrame(scene, key, source, layout);
-          else registerOutfitFrame(scene, key, source, `${PLAYER_PREFIX}-${move}-${index}`, outfitPose?.scale ?? (appearance.spriteSet === 'red-jacket' ? .63 : undefined), poseFrame?.flipX);
+          else registerOutfitFrame(scene, key, source, `${PLAYER_PREFIX}-${move}-${index}`, outfitPose?.scale ?? (customPoses[appearance.spriteSet] ? .63 : undefined), poseFrame?.flipX);
         }
         return { key };
       }
@@ -214,20 +229,21 @@ export function preloadPlayerSprites(scene) {
     for (let index = 0; index < count; index++) sources.add(sourceKey(group, start + index));
   }
   const root = import.meta.env.BASE_URL + 'assets/player/';
-  const spriteSets = new Set(shopItems.map(item => item.spriteSet).filter(set => set && set !== 'red-jacket'));
+  const spriteSets = new Set(shopItems.map(item => item.spriteSet).filter(set => set && !customPoses[set]));
   for (const key of sources) {
     scene.load.image(key, `${root}${key}.png`);
     for (const set of spriteSets) scene.load.image(`${set}-${key}`, `${root}${set}/${key}.png`);
   }
-  const redSources = new Set();
-  for (const [move, [group, count, , , start = 1]] of Object.entries(moves)) {
-    const pose = redJacketPoses[move];
-    for (let index = 0; index < (pose.count ?? count); index++) {
-      const key = sourceKey(pose.group ?? group, (pose.start ?? start) + index);
-      redSources.add(key);
+  for (const [set, poses] of Object.entries(customPoses)) {
+    const outfitSources = new Set();
+    for (const [move, [group, count, , , start = 1]] of Object.entries(moves)) {
+      const pose = poses[move];
+      for (let index = 0; index < (pose.count ?? count); index++) {
+        outfitSources.add(sourceKey(pose.group ?? group, (pose.start ?? start) + index));
+      }
     }
+    for (const key of outfitSources) scene.load.image(`${set}-${key}`, `${root}${set}/${key}.png`);
   }
-  for (const key of redSources) scene.load.image(`red-jacket-${key}`, `${root}red-jacket/${key}.png`);
 }
 
 export function registerPlayerSprites(scene) {

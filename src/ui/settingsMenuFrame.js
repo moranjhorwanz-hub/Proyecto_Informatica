@@ -8,12 +8,11 @@ export const cut = (x, y, w, h, edge = 12) => [
 ];
 
 export function createSettingsMenuFrame(scene) {
-  const level = levels.find(stage => stage.world === 4);
-  createMenuBackdrop(scene, level, true);
+  const progress = scene.services.progress.data;
+  const selectedLevel = levels.find(stage => stage.id === progress.selectedLevel) ?? levels[0];
+  createMenuBackdrop(scene, selectedLevel, true);
   scene.add.rectangle(640, 360, 1280, 720, 0x020610, .6);
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const progress = scene.services.progress.data;
-  const selectedLevel = levels[progress.selectedLevel - 1];
   const hero = createPixelMenuCharacter(scene, 165, 634, 1.45, reducedMotion, getLevelAppearance(selectedLevel, progress));
   const frame = scene.add.graphics();
   frame.fillStyle(0x080c17, .97).fillPoints(cut(0, 0, 585, 88, 35), true);

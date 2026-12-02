@@ -12,13 +12,6 @@ const stages = [
  ['Thriller','Thriller',0x24243e,0xf1a057,'thriller'],
  ['Bad','Bad',0x060e20,0xf17d68,'bad'],
  ['Beat It','Beat It',0x150b11,0xff9854],
- ['Gran escenario','Wanna Be Startin’ Somethin’',0x433455,0xffcf72],
- ['Bosque encantado','Black or White',0x24243e,0xf1a057],
- ['Festival del ritmo','Don’t Stop ’Til You Get Enough',0x1b3041,0xc4dfe8],
- ['Tierra y raíces','Earth Song',0x293d35,0x9cd5a1],
- ['Aldea de estrellas','Heal the World',0x193d55,0xbdeaff],
- ['Luces bajo la nieve','Man in the Mirror',0x282e55,0xffd998],
- ['Concierto de Navidad','They Don’t Care About Us',0x382340,0xf4caa1]
 ];
 export const levels=stages.map(([name,track,sky,accent,themeSkin],i)=>({
  ...worlds[Math.floor(i/3)], id:i+1, world:Math.floor(i/3)+1, stage:i%3+1,

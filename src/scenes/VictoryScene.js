@@ -71,6 +71,7 @@ export default class VictoryScene extends Phaser.Scene {
     const summary = [
       `Saldo: ${progress.data.coins}`,
       result?.first && 'Incluye bono de primera victoria',
+      result?.specialUnlocked && 'Traje especial desbloqueado',
       ...((result?.achievements ?? []).map(id => achievementNames[id])),
       result?.saved === true && 'Progreso guardado.',
       result?.saved === false && 'No se pudo guardar. El progreso se conserva solo en esta sesión.',

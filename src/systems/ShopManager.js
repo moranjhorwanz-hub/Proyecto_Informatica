@@ -5,7 +5,7 @@ import { findCharacter } from '../data/characters.js';
 export const SHOP_PHASE = 6;
 export class ShopManager {
   constructor(progress, save = writeStorage) { this.progress = progress; this.save = save; }
-  get catalog() { return shopItems; }
+  get catalog() { return shopItems.filter(item => !item.campaignReward || this.owns(item.id)); }
   owns(id) { return Boolean(findShopItem(id) && this.progress.data.purchases.includes(id)); }
   commit(next) {
     // A failed save must never spend coins or apply an item only temporarily.
@@ -17,7 +17,7 @@ export class ShopManager {
   }
   buy(id) {
     const item = findShopItem(id), data = this.progress.data;
-    if (!item) return { ok: false, reason: 'unknown-item' };
+    if (!item || (item.campaignReward && !this.owns(id))) return { ok: false, reason: 'unknown-item' };
     if (this.owns(id)) return { ok: false, reason: 'already-owned' };
     if (!Number.isSafeInteger(data.coins) || data.coins < item.price) return { ok: false, reason: 'insufficient-coins' };
     const next = { ...data, coins: data.coins - item.price, purchases: [...data.purchases, id], abilities: [...data.abilities] };

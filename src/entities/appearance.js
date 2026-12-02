@@ -3,7 +3,7 @@ import { findShopItem } from '../data/shopItems.js';
 const gala = findShopItem('white');
 
 export function getLevelAppearance(level, progress) {
-  const themeSkin = level.themeSkin;
+  const themeSkin = progress.equippedSkin === 'special' ? 'special' : level.themeSkin;
   const skinId = themeSkin && progress.purchases.includes(themeSkin) ? themeSkin : progress.equippedSkin;
   return getAppearance(level, skinId);
 }

@@ -193,6 +193,9 @@ Smooth Criminal|Smooth Criminal|Smooth Criminal
 Billie Jean|Billie Jean|Billie Jean
 Bad|Bad|Bad
 Beat It|Beat It|Beat It
+Traje especial|Special outfit|Tenue spéciale
+Traje negro y dorado por completar la campaña.|Black and gold outfit for completing the campaign.|Tenue noire et dorée pour avoir terminé la campagne.
+Traje especial desbloqueado|Special outfit unlocked|Tenue spéciale débloquée
 Traje de Smooth Criminal|Smooth Criminal outfit|Tenue de Smooth Criminal
 Traje de Billie Jean|Billie Jean outfit|Tenue de Billie Jean
 Traje rojo sin sombrero|Hatless red outfit|Tenue rouge sans chapeau

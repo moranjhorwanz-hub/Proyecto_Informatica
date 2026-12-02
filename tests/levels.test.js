@@ -22,14 +22,21 @@ test('invalid outcomes cannot alter balance or unlocks',()=>{
   for(const result of [{coins:-1,time:1},{coins:8,time:1},{gifts:3,time:1},{time:0},{time:NaN},{time:1.5}])assert.equal(p.completeLevel(1,result),null);
   assert.deepEqual(p.data,defaultProgress());
 });
-test('all seasons and best records survive validation; final level has no thirteenth unlock',()=>{
+test('the fifth victory unlocks the special outfit and saves progress',()=>{
   const p=manager();
-  for(let id=1;id<=12;id++)p.completeLevel(id,{coins:7,gifts:id===12?3:2,time:10000+id});
+  for(let id=1;id<5;id++)p.completeLevel(id,{coins:7,gifts:2,time:10000+id});
+  assert.ok(!p.data.purchases.includes('special'));
+  assert.ok(!validateProgress({...p.data,purchases:[...p.data.purchases,'special']}).purchases.includes('special'));
+  assert.equal(p.completeLevel(5,{coins:7,gifts:2,time:10005}).specialUnlocked,true);
+  assert.equal(p.completeLevel(6,{time:10006}),null);
+  assert.ok(p.data.purchases.includes('special'));
+  const legacy={...p.data, purchases:['white'], completedLevels:[1,2,3,4,5,6], unlockedLevels:[1,2,3,4,5,6]};
+  assert.ok(validateProgress(legacy).purchases.includes('special'));
   const loaded=validateProgress(JSON.parse(JSON.stringify(p.data)));
   assert.deepEqual(loaded,p.data);
-  assert.deepEqual(loaded.unlockedLevels,[1,2,3,4,5,6,7,8,9,10,11,12]);
-  assert.deepEqual(loaded.completedLevels,[1,2,3,4,5,6,7,8,9,10,11,12]);
-  assert.equal(loaded.coins,2665);
+  assert.deepEqual(loaded.unlockedLevels,[1,2,3,4,5]);
+  assert.deepEqual(loaded.completedLevels,[1,2,3,4,5]);
+  assert.equal(loaded.coins,1100);
 });
 test('mandatory gaps fit running jump and patrols stay on ground',()=>{
   // At 340 px/s, a full jump (-570, gravity 1000) covers 387.6 px.
@@ -179,15 +186,15 @@ import {levels} from '../src/data/levels.js';
 import {stageMusic} from '../src/data/stageMusic.js';
 
 test('Thriller occupies level 3 and each level has its own song reference, course and fallback pattern',()=>{
-  assert.equal(levels.length,12);
+  assert.equal(levels.length,5);
   assert.equal(levels[1].name,'Smooth Criminal');
   assert.equal(levels[1].track,'Smooth Criminal');
   assert.equal(levels[2].name,'Thriller');
   assert.equal(levels[2].track,'Thriller');
-  assert.equal(new Set(levels.map(level => level.track)).size,12);
-  assert.equal(new Set(Object.values(courses).map(course=>JSON.stringify(course.gaps))).size,12);
-  assert.equal(new Set(stageMusic.map(track=>JSON.stringify(track.notes))).size,12);
-  assert.ok(courses[12].boss);
+  assert.equal(new Set(levels.map(level => level.track)).size,5);
+  assert.equal(new Set(Object.values(courses).map(course=>JSON.stringify(course.gaps))).size,5);
+  assert.equal(new Set(stageMusic.map(track=>JSON.stringify(track.notes))).size,5);
+  assert.ok(courses[5].boss);
 });
 
 test('every collectible and obstacle is positioned over solid ground',()=>{
