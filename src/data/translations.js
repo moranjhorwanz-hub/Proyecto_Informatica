@@ -185,7 +185,7 @@ No tienes suficientes monedas. Completa o repite niveles para conseguir más.|No
 Compra primero este artículo.|Buy this item first.|Achetez d'abord cet article.
 Este artículo no es una skin.|This item is not an outfit.|Cet article n'est pas une tenue.
 No se pudo guardar. No se ha aplicado ningún cambio ni descontado monedas.|Could not save. No changes were applied and no coins were spent.|Échec de l'enregistrement. Aucun changement et aucune pièce débitée.
-Vestuario guardado. Si tienes el traje temático del nivel, se equipa automáticamente.|Outfit saved. If you own the level's themed outfit, it is equipped automatically.|Tenue enregistrée. La tenue du niveau s'équipe automatiquement si vous la possédez.
+Traje equipado para todas las estaciones.|Outfit equipped for all seasons.|Tenue équipée pour toutes les saisons.
 Nieve desbloqueada y guardada. Ya puedes usar L en campaña.|Snow unlocked and saved. You can now use L in campaign.|Neige débloquée et enregistrée. L est disponible en campagne.
 Traje guardado. Pulsa de nuevo para equiparlo.|Outfit saved. Press again to equip it.|Tenue enregistrée. Appuyez encore pour l'équiper.
 Thriller|Thriller|Thriller

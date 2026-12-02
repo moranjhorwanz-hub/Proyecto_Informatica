@@ -58,7 +58,7 @@ Cada moneda recogida vale 10, cada regalo 25 y la primera victoria de cada nivel
 
 La tienda ofrece Rojo Thriller (500), Blanco de gala (800), Espíritu navideño (1000), Brillo dorado (2000) y Copo de nieve (300). Selecciona con mouse o ↑/↓ y confirma con el botón o Enter. Una compra de skin añade el artículo al inventario; pulsa de nuevo para equiparlo. La skin sustituye el traje del menú y de cualquier estación sin cambiar sus habilidades. El copo desbloquea L en campaña automáticamente.
 
-«Skins» abre el vestuario para equipar compras o recuperar el traje del personaje (Michael adapta el suyo a la estación). V abre el vestuario desde la tienda; T vuelve a la tienda desde el vestuario y la guía de ataques. La interfaz muestra precio, saldo faltante, propiedad y equipamiento. Si no puede guardar una compra o cambio de vestuario, lo informa y deja el saldo e inventario intactos. Las compras duplicadas nunca cobran de nuevo.
+«Skins» abre el vestuario. El traje equipado se usa en todas las estaciones. V abre el vestuario desde la tienda. T vuelve a la tienda desde el vestuario y la guía de ataques. La interfaz muestra precio, saldo faltante, propiedad y equipamiento. Si no puede guardar una compra o cambio de vestuario, lo informa y deja el saldo e inventario intactos. Las compras duplicadas nunca cobran de nuevo.
 
 Michael es el personaje jugable. Puedes cambiar su traje desde Skins.
 

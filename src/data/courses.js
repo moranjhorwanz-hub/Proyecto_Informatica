@@ -15,10 +15,11 @@ const designs = [
  {width:4400,gaps:[[690,150],[1490,160],[2290,165],[3020,155]], ledges:[300,1050,1850,2650,3380], movers:[0,1,2,3], boss:true}
 ];
 const smoothCriminalSections = ['Distrito del hotel', 'Entrada del teatro', 'Club de jazz', 'Callejón de servicio'];
+const groundLengthMultiplier = 1.25;
 
 // Stretch walkable ground independently of the gaps so jumps stay within reach.
 function makeCourse(design,index) {
- const stretch=3 + index*.085;
+ const stretch=(3 + index*.085)*groundLengthMultiplier;
  const sourceGaps=design.gaps.map(([start,width])=>[start,Math.min(205,width+12+index*3)]);
  const position=x => {
   const air=sourceGaps.reduce((total,[start,width])=>total+Math.min(width,Math.max(0,x-start)),0);
@@ -86,7 +87,8 @@ export const courses = {
 const springEnemies = ['shadow', 'cat', 'dancer'];
 
 function springCourse(course, urban) {
- const stretch = 1.39;
+ // Billie Jean starts from a hand-built course, so it gets the extra length here.
+ const stretch = urban ? 1.39 * groundLengthMultiplier : 1.39;
  const position = x => {
   const air = course.gaps.reduce((total, [start, width]) => total + Math.min(width, Math.max(0, x - start)), 0);
   return Math.round((x - air) * stretch) + air;
