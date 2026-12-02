@@ -2,6 +2,7 @@ import { courses } from '../data/courses.js';
 import { createSpikeTrap } from '../visuals/spikeTrap.js';
 import { createMicrophonePickup } from '../visuals/microphonePickups.js';
 import { createVinylPickup } from '../visuals/vinylPickup.js';
+import { createGoalEntrance } from '../visuals/goalStage.js';
 import { chooseChestReward, applyChestReward, chestPositions } from './chestRewards.js';
 
 export default class LevelManager {
@@ -49,9 +50,7 @@ export default class LevelManager {
     c.hazards.forEach(([x,y,w,h]) => {
       this.hazards.add(createSpikeTrap(s, x, y, w, h));
     });
-    s.add.rectangle(c.goal,505,5,230,0xf0d298);
-    s.add.triangle(c.goal+50,420,0,0,100,25,0,50,s.level.accent);
-    s.add.text(c.goal-110,330,'META',{fontSize:'25px',color:'#f0d298'});
+    createGoalEntrance(s, c.goal);
   }
   createChest(x, y, index) {
     const s = this.scene;

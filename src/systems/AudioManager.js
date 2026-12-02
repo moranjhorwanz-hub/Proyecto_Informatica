@@ -171,6 +171,34 @@ export class AudioManager {
   }
   stopVoices(voices) { for (const voice of voices) { try { voice.stop(); } catch {} } voices.clear(); }
   stop() { this.stopMenu(); this.stopMusic(); this.stopVoices(this.sfxVoices); }
+  playApplause() {
+    const context = this.context;
+    if (!context || !this.effectsLevel) return;
+    const rate = context.sampleRate;
+    const buffer = context.createBuffer(1, rate * 3, rate);
+    const samples = buffer.getChannelData(0);
+    const clapLength = Math.floor(rate * .035);
+    let start = 0;
+    while (start + clapLength < samples.length) {
+      const volume = (.12 + Math.random() * .24) * Math.min(1, (samples.length - start) / (rate * .55));
+      let previous = 0;
+      for (let i = 0; i < clapLength; i++) {
+        const noise = Math.random() * 2 - 1;
+        samples[start + i] += (noise - previous * .55) * volume * Math.exp(-6 * i / clapLength);
+        previous = noise;
+      }
+      start += Math.floor(rate * (.009 + Math.random() * .025));
+    }
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(this.sfxGain);
+    this.sfxVoices.add(source);
+    source.onended = () => {
+      this.sfxVoices.delete(source);
+      source.disconnect();
+    };
+    source.start();
+  }
   effect(type) {
     if (!this.context || this.effectsLevel === 0) return;
     if (type === 'damage' || type === 'victory' || type === 'jump' || type === 'coin' || type === 'enemy-hit') {

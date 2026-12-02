@@ -334,6 +334,11 @@ try {
     expectedBalance+=await evaluate('100+practice.levelManager.coins*10+practice.levelManager.gifts*25');
     await evaluate('p.body.reset(practice.levelManager.course.goal+35,600);p.setVelocity(0,0);true');
     await advance(100);
+    assert.equal(await evaluate('practice.children.getByName("goal-celebration").list[2].anims.currentAnim.key'), 'dancer-skin-white-walk');
+    await advance(950);
+    assert.equal(await evaluate('practice.children.getByName("goal-celebration").list[2].anims.currentAnim.key'), 'dancer-skin-white-dance');
+    assert.equal(await evaluate('practice.children.getByName("goal-celebration").list[3].visible'), true);
+    await advance(2100);
     assert.equal(await evaluate(`testGame.scene.isActive('Victory')`),true,'Goal opens victory');
     assert.ok(await evaluate(`testGame.registry.get('services').progress.data.completedLevels.includes(${id})`));
     const stored=await evaluate(`JSON.parse(localStorage.getItem('mja.save.v1'))`);
@@ -390,7 +395,7 @@ try {
     assert.equal(await evaluate('practice.levelManager.coins'),7);
     assert.equal(await evaluate('practice.levelManager.gifts'),2);
     await evaluate('p.body.reset(practice.levelManager.course.goal+35,600);p.setVelocity(0,0);true');
-    await advance(100);
+    await advance(3150);
     expectedBalance+=120;
     assert.equal(await evaluate(`testGame.registry.get('services').progress.data.coins`),expectedBalance,'Replay pays items without repeating bonus');
   }
