@@ -7,13 +7,13 @@ const worlds = [
  {name:'Navidad', sky:0x172e50, land:0x577789, accent:0xc1e7ff}
 ];
 const stages = [
- ['Billie Jean','Billie Jean',0x050a24,0xffd78c,'billie-jean'],
- ['Smooth Criminal','Smooth Criminal',0x091322,0xffcc8b,'white'],
- ['Thriller','Thriller',0x24243e,0xf1a057,'thriller'],
- ['Bad','Bad',0x060e20,0xf17d68,'bad'],
+ ['Billie Jean','Billie Jean',0x050a24,0xffd78c],
+ ['Smooth Criminal','Smooth Criminal',0x091322,0xffcc8b],
+ ['Thriller','Thriller',0x24243e,0xf1a057],
+ ['Bad','Bad',0x060e20,0xf17d68],
  ['Beat It','Beat It',0x150b11,0xff9854],
 ];
-export const levels=stages.map(([name,track,sky,accent,themeSkin],i)=>({
+export const levels=stages.map(([name,track,sky,accent],i)=>({
  ...worlds[Math.floor(i/3)], id:i+1, world:Math.floor(i/3)+1, stage:i%3+1,
- name,track,sky,accent,themeSkin,subtitle:worlds[Math.floor(i/3)].name,difficulty:i+1
+ name,track,sky,accent,subtitle:worlds[Math.floor(i/3)].name,difficulty:i+1
 }));

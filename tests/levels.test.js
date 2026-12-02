@@ -69,10 +69,15 @@ test('courses grow within each world and keep patrols apart', () => {
     previousPatrols = course.enemies.length;
   }
 });
+test('each stage has at least 12,500 pixels of width', () => {
+  for (const [id, course] of Object.entries(courses)) {
+    assert.ok(course.width >= 12500, `Stage ${id} is ${course.width}px wide`);
+  }
+});
 test('only Billie Jean has the urban enemies and their boss', () => {
   const stages = [courses[1], courses[2], courses[3]];
   const distance = stages.reduce((sum, course) => sum + course.goal - course.spawn[0], 0);
-  assert.ok(distance / 340 > 100 && distance / 230 < 165);
+  assert.ok(distance / 340 > 130 && distance / 230 < 215);
   const [billieJean] = stages;
   assert.deepEqual(new Set(billieJean.enemies.map(patrol => patrol[3])), new Set(['shadow', 'cat', 'dancer']));
   assert.equal(billieJean.boss.name, 'El Misterioso del Callejón');

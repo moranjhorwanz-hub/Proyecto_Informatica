@@ -90,19 +90,17 @@ test('Smooth Criminal is worn across seasons without changing level identity or 
   }
 });
 
-test('levels use their themed outfit only when owned and preserve the manual selection', () => {
-  const progress = { ...defaultProgress(), equippedSkin: 'bad', purchases: ['white', 'bad'] };
-  assert.equal(getLevelAppearance(levels[0], progress).textureId, 'skin-bad');
-  assert.equal(getLevelAppearance(levels[4], progress).textureId, 'skin-bad');
-
-  progress.purchases.push('billie-jean', 'thriller');
-  progress.equippedSkin = 'thriller';
-  assert.deepEqual(levels.slice(0, 4).map(level => getLevelAppearance(level, progress).textureId),
-    ['skin-billie-jean', 'skin-white', 'skin-thriller', 'skin-bad']);
-  assert.equal(getLevelAppearance(levels[2], progress).returningPulse, true);
-  assert.equal(getLevelAppearance(levels[3], progress).returningPulse, undefined);
-  assert.equal(getAppearance(levels[1], 'bad').textureId, 'skin-bad');
-  assert.equal(progress.equippedSkin, 'thriller');
+test('every level uses the equipped outfit even when other outfits are owned', () => {
+  const purchases = ['white', 'billie-jean', 'thriller', 'bad', 'red-jacket'];
+  for (const equippedSkin of purchases) {
+    const progress = { ...defaultProgress(), purchases, equippedSkin };
+    for (const level of levels) {
+      const appearance = getLevelAppearance(level, progress);
+      assert.equal(appearance.textureId, `skin-${equippedSkin}`);
+      assert.equal(Boolean(appearance.returningPulse), equippedSkin === 'thriller');
+    }
+    assert.equal(progress.equippedSkin, equippedSkin);
+  }
 });
 
 test('hat power purchase persists and requires sufficient coins', () => {
