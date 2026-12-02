@@ -8,6 +8,7 @@ import { preloadThrillerSprites } from '../visuals/thrillerEnemies.js';
 import { preloadGangSprites } from '../visuals/gangEnemies.js';
 import { preloadMicrophones, registerMicrophones } from '../visuals/microphonePickups.js';
 import { registerVinylPickup } from '../visuals/vinylPickup.js';
+import { goalStageTexture } from '../visuals/goalStage.js';
 
 export default class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
@@ -35,6 +36,7 @@ export default class BootScene extends Phaser.Scene {
     this.load.image('level-select', `${import.meta.env.BASE_URL}assets/backgrounds/level-select.jpg`);
     this.load.image('game-over', `${import.meta.env.BASE_URL}assets/game-over-dance.png`);
     this.load.image('victory-city', `${import.meta.env.BASE_URL}assets/backgrounds/victory-city.png`);
+    this.load.image(goalStageTexture, `${import.meta.env.BASE_URL}assets/backgrounds/goal-stage.jpg`);
   }
 
   create() {

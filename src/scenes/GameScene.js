@@ -15,6 +15,7 @@ import { createPauseMenu } from '../ui/pauseMenu.js';
 import { createSpikeTrap } from '../visuals/spikeTrap.js';
 import { createMicrophonePickup } from '../visuals/microphonePickups.js';
 import { createTouchControls, touchControlsEnabled } from '../ui/touchControls.js';
+import { playGoalCelebration } from '../visuals/goalStage.js';
 
 const lifeBarWidth = 240;
 const pauseNavigation = { previous: [38], next: [40], confirm: [13] };
@@ -247,6 +248,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   update(_time, delta) {
+    if (this.campaign && this.finished) return;
     const { held, pressed } = this.services.gamepad;
     const touchPressed = this.touch.takePressed();
     const justPressed = (key, action = key) => this.pressed(key) || pressed.has(action) || touchPressed.has(key);
@@ -330,10 +332,14 @@ export default class GameScene extends Phaser.Scene {
         updateBossHealthBar(this.bossHealthBar, boss, entered);
       }
       if (this.player.x > manager.course.goal && !this.finished && manager.canFinish()) {
-        this.finished=true;
-        this.services.audio.effect('victory');
+        this.finished = true;
+        this.physics.pause();
+        this.touch.show(false);
+        this.services.audio.stopMusic();
+        this.services.audio.muteStageEffects(false);
         const result=this.services.progress.completeLevel(this.level.id,{coins:manager.coins,gifts:manager.gifts,chestCoins:manager.chestCoins,time:Math.max(1,Math.round(this.playTime)),lives:state.lives});
-        this.scene.start('Victory',{levelId:this.level.id,result}); return;
+        playGoalCelebration(this, () => this.scene.start('Victory', { levelId: this.level.id, result }));
+        return;
       }
     } else if (this.player.x > 2420 && !this.finished) {
       this.finished = true;
