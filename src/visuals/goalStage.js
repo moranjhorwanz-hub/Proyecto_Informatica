@@ -27,12 +27,13 @@ export function playGoalCelebration(scene, onComplete) {
   stage.add([backdrop, dimmer, hero, message]);
 
   const entranceDuration = 900;
+  const danceDuration = 2000;
   const startingX = hero.x;
   const walk = scene.time.delayedCall(entranceDuration, () => {
     stopEntrance();
     hero.setX(width / 2).play(`${prefix}-dance`);
     message.setVisible(true);
-    scene.time.delayedCall(2000, onComplete);
+    scene.time.delayedCall(danceDuration, onComplete);
   });
   const moveHero = () => {
     hero.setX(startingX + (width / 2 - startingX) * walk.getProgress());
@@ -44,6 +45,7 @@ export function playGoalCelebration(scene, onComplete) {
   };
   scene.events.on('update', moveHero);
   scene.events.once('shutdown', stopEntrance);
-  scene.services.audio.playApplause();
+  const stopApplause = scene.services.audio.playApplause((entranceDuration + danceDuration) / 1000);
+  if (stopApplause) scene.events.once('shutdown', stopApplause);
   hero.play(`${prefix}-walk`);
 }

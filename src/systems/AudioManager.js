@@ -18,6 +18,7 @@ export class AudioManager {
     this.worldPosition = 0;
     this.awaitingRetry = false;
     this.victoryBuffer = null; this.victoryLoading = null;
+    this.applauseBuffer = null; this.applauseLoading = null;
     this.jumpBuffer = null; this.jumpLoading = null;
     this.coinBuffer = null; this.coinLoading = null; this.inMenu = false;
     this.musicVoices = new Set(); this.sfxVoices = new Set();
@@ -61,6 +62,7 @@ export class AudioManager {
     this.context.resume().catch(() => {});
     this.loadDamageSound();
     this.loadVictorySound();
+    this.loadApplauseSound();
     this.loadJumpSound();
     this.loadCoinSound();
     this.loadEnemyHitSound();
@@ -73,6 +75,9 @@ export class AudioManager {
   }
   loadVictorySound() {
     return this.loadClip('victory', 1.2, 2.8);
+  }
+  loadApplauseSound() {
+    return this.loadClip('applause', 1.2, 4.1);
   }
   loadJumpSound() {
     return this.loadClip('jump', 0, 0.7);
@@ -171,33 +176,38 @@ export class AudioManager {
   }
   stopVoices(voices) { for (const voice of voices) { try { voice.stop(); } catch {} } voices.clear(); }
   stop() { this.stopMenu(); this.stopMusic(); this.stopVoices(this.sfxVoices); }
-  playApplause() {
+  playApplause(seconds) {
     const context = this.context;
     if (!context || !this.effectsLevel) return;
-    const rate = context.sampleRate;
-    const buffer = context.createBuffer(1, rate * 3, rate);
-    const samples = buffer.getChannelData(0);
-    const clapLength = Math.floor(rate * .035);
-    let start = 0;
-    while (start + clapLength < samples.length) {
-      const volume = (.12 + Math.random() * .24) * Math.min(1, (samples.length - start) / (rate * .55));
-      let previous = 0;
-      for (let i = 0; i < clapLength; i++) {
-        const noise = Math.random() * 2 - 1;
-        samples[start + i] += (noise - previous * .55) * volume * Math.exp(-6 * i / clapLength);
-        previous = noise;
-      }
-      start += Math.floor(rate * (.009 + Math.random() * .025));
-    }
-    const source = context.createBufferSource();
-    source.buffer = buffer;
-    source.connect(this.sfxGain);
-    this.sfxVoices.add(source);
-    source.onended = () => {
-      this.sfxVoices.delete(source);
-      source.disconnect();
+    const endsAt = context.currentTime + seconds;
+    let source;
+    let stopped = false;
+    const play = () => {
+      if (stopped || !this.applauseBuffer || !this.effectsLevel) return;
+      const now = context.currentTime;
+      const duration = Math.min(this.applauseBuffer.duration, endsAt - now);
+      if (duration <= 0) return;
+
+      source = context.createBufferSource();
+      source.buffer = this.applauseBuffer;
+      const fade = context.createGain();
+      fade.gain.setValueAtTime(1, now + Math.max(0, duration - .2));
+      fade.gain.linearRampToValueAtTime(0, now + duration);
+      source.connect(fade).connect(this.sfxGain);
+      this.sfxVoices.add(source);
+      source.onended = () => {
+        this.sfxVoices.delete(source);
+        source.disconnect();
+        fade.disconnect();
+      };
+      source.start(now, 0, duration);
     };
-    source.start();
+    if (this.applauseBuffer) play();
+    else this.loadApplauseSound()?.then(play);
+    return () => {
+      stopped = true;
+      if (this.sfxVoices.delete(source)) source.stop();
+    };
   }
   effect(type) {
     if (!this.context || this.effectsLevel === 0) return;
