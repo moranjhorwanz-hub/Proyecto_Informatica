@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { levels } from '../data/levels.js';
+import { levels, seasons } from '../data/levels.js';
 import { getCharacter } from '../data/characters.js';
 import { getLevelAppearance } from '../entities/appearance.js';
 import { createMenuBackdrop, createImageMenuBackdrop } from '../visuals/menuBackdrop.js';
@@ -14,7 +14,10 @@ export default class MenuScene extends Phaser.Scene {
   create({ focus } = {}) {
     this.services=this.registry.get('services');
     const progress=this.services.progress.data;
-    this.level=levels.find(level=>level.id===progress.selectedLevel)||levels[0];
+    const selectedLevel = levels.find(level => level.id === progress.selectedLevel) || levels[0];
+    this.season = seasons.find(season => season.world === (this.previewWorld ?? selectedLevel.world));
+    this.previewWorld = undefined;
+    this.level = this.season.world === selectedLevel.world ? selectedLevel : undefined;
     this.services.audio.playMenu();
     const unlockMenu=()=>this.services.audio.unlock();
     this.input.once('pointerdown',unlockMenu);
@@ -23,14 +26,14 @@ export default class MenuScene extends Phaser.Scene {
       this.input.off('pointerdown',unlockMenu);
       this.input.keyboard.off('keydown',unlockMenu);
     });
-    this.appearance=getLevelAppearance(this.level, progress);
+    this.appearance=getLevelAppearance(this.level ?? this.season, progress);
     this.reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;
     this.backdrop=null;
-    const backdropKey={1:'spring-menu',2:'summer-menu',3:'autumn-menu',4:'christmas-menu'}[this.level.world];
+    const backdropKey={1:'spring-menu',2:'summer-menu',3:'autumn-menu',4:'christmas-menu'}[this.season.world];
     if (backdropKey && this.textures.exists(backdropKey)) {
       createImageMenuBackdrop(this,backdropKey);
     } else {
-      this.backdrop=createMenuBackdrop(this,this.level,this.reducedMotion);
+      this.backdrop=createMenuBackdrop(this,this.season,this.reducedMotion);
     }
     this.hero=createMenuCharacter(this,this.appearance,this.reducedMotion);
     this.createHeader();this.createNavigation(focus);this.createStatus();this.createSeasons();
@@ -45,8 +48,9 @@ export default class MenuScene extends Phaser.Scene {
     text(this,43,41,'King Jackson',46).setLetterSpacing(2);
     text(this,48,107,'Cuatro estaciones. Un escenario. Tu ritmo.',12,menuColors.muted);
     text(this,650,45,'UNA AVENTURA DE RITMO',11,menuColors.muted).setOrigin(.5).setLetterSpacing(2);
-    this.levelTitle=text(this,650,77,`${String(this.level.id).padStart(2,'0')} / ${this.level.name}`,29).setOrigin(.5);
-    text(this,650,108,this.level.subtitle,13,menuColors.accentText).setOrigin(.5);
+    const title = this.level ? `${String(this.level.id).padStart(2,'0')} / ${this.level.name}` : this.season.name;
+    this.levelTitle=text(this,650,77,title,29).setOrigin(.5);
+    if (this.level) text(this,650,108,this.season.name,13,menuColors.accentText).setOrigin(.5);
     text(this,1207,36,'MONEDAS',11,menuColors.muted).setOrigin(1,0).setLetterSpacing(2);
     this.balanceText=text(this,1207,61,`◈ ${this.services.progress.data.coins}`,30,menuColors.accentText).setOrigin(1,0);
     text(this,1207,103,'EST. 2026',10,menuColors.muted).setOrigin(1,0).setLetterSpacing(1);
@@ -76,7 +80,9 @@ export default class MenuScene extends Phaser.Scene {
     text(this,974,174,'PERSONAJE',10,menuColors.muted).setLetterSpacing(2);
     this.characterName=fitMenuText(text(this,974,194,getCharacter(progress).name,23),236,16);
     const divider=this.add.graphics();divider.lineStyle(1,menuColors.border,.15).lineBetween(974,233,1212,233);
-    for(const [index,[label,value]] of [['VESTUARIO',this.appearance.outfit],['DIFICULTAD',progress.settings.difficulty],['PISTA ORIGINAL',this.level.track]].entries()) {
+    const details = [['VESTUARIO', this.appearance.outfit], ['DIFICULTAD', progress.settings.difficulty]];
+    if (this.level) details.push(['PISTA ORIGINAL', this.level.track]);
+    for(const [index,[label,value]] of details.entries()) {
       const y=252+index*64;
       text(this,974,y,label,10,menuColors.muted).setLetterSpacing(1.5);
       fitMenuText(text(this,974,y+19,value,18),236,13);
@@ -85,23 +91,25 @@ export default class MenuScene extends Phaser.Scene {
     text(this,1211,448,`${progress.completedLevels.length} / ${levels.length}`,18,menuColors.accentText).setOrigin(1,0);
     this.add.rectangle(974,483,236,4,0x81555b,.35).setOrigin(0);
     this.add.rectangle(974,483,236*progress.completedLevels.length/levels.length,4,menuColors.accent,1).setOrigin(0);
-    text(this,974,510,'MEJOR TIEMPO',10,menuColors.muted).setLetterSpacing(1.5);
-    const record=progress.records[this.level.id];
-    text(this,1211,505,record?`${(record.time/1000).toFixed(1)} s`:'—',18).setOrigin(1,0);
+    if (this.level) {
+      text(this,974,510,'MEJOR TIEMPO',10,menuColors.muted).setLetterSpacing(1.5);
+      const record=progress.records[this.level.id];
+      text(this,1211,505,record?`${(record.time/1000).toFixed(1)} s`:'—',18).setOrigin(1,0);
+    }
   }
 
   createSeasons() {
     const line=this.add.graphics();line.lineStyle(1,menuColors.border,.2).lineBetween(44,588,1236,588);
     text(this,46,606,'EXPLORA LAS ESTACIONES · VISTA PREVIA',10,menuColors.muted).setLetterSpacing(1);
     const width=286, gap=16;
-    this.seasonButtons=seasonLevels.map((level,index)=>{
-      const x=44+index*(width+gap),selected=level.world===this.level.world;
+    this.seasonButtons=seasons.map((season,index)=>{
+      const x=44+index*(width+gap),selected=season.world===this.season.world;
       const box=this.add.rectangle(x+width/2,651,width,44,selected?menuColors.accent:menuColors.ink,selected?.95:.8).setStrokeStyle(1,menuColors.border,selected?.8:.18).setInteractive({useHandCursor:true});
-      const label=fitMenuText(text(this,x+17,641,`${level.subtitle}`,16,menuColors.cream),width-34);
-      box.on('pointerdown',()=>this.select(level.id));
+      const label=fitMenuText(text(this,x+17,641,season.name,16,menuColors.cream),width-34);
+      box.on('pointerdown',()=>this.selectSeason(season.world));
       box.on('pointerover',()=>box.setStrokeStyle(1,menuColors.border,.8));
       box.on('pointerout',()=>box.setStrokeStyle(1,menuColors.border,selected?.8:.18));
-      return {id:level.id,box,label};
+      return {world:season.world,box,label};
     });
   }
 
@@ -118,9 +126,13 @@ export default class MenuScene extends Phaser.Scene {
     });
   }
 
-  select(id) {
-    if(id===this.level.id)return;
-    this.services.audio.unlock();this.services.progress.selectLevel(id);this.scene.restart({ focus: this.focus });
+  selectSeason(world) {
+    const level = seasonLevels.find(level => level.world === world);
+    if (world === this.season.world && level?.id === this.level?.id) return;
+    this.services.audio.unlock();
+    if (level) this.services.progress.selectLevel(level.id);
+    this.previewWorld = level ? undefined : world;
+    this.scene.restart({ focus: this.focus });
   }
 
   onKey(event) {
@@ -131,9 +143,9 @@ export default class MenuScene extends Phaser.Scene {
     if(key==='Enter')this.buttons[this.focus].activate();
     if (key === 'ArrowLeft' || key === 'ArrowRight') {
       const step = key === 'ArrowRight' ? 1 : -1;
-      const current = seasonLevels.findIndex(level => level.world === this.level.world);
-      const next = Phaser.Math.Wrap(current + step, 0, seasonLevels.length);
-      this.select(seasonLevels[next].id);
+      const current = seasons.indexOf(this.season);
+      const next = Phaser.Math.Wrap(current + step, 0, seasons.length);
+      this.selectSeason(seasons[next].world);
     }
   }
 
