@@ -42,6 +42,7 @@ const stages = {
     pavement: [3, 320, 562, 130, 28],
     foundation: 0x21202a,
     trim: 0xc0a17e,
+    drawMovingPlatform: drawTheaterPlatform,
   },
   3: {
     folder: 'thriller',
@@ -60,6 +61,7 @@ const stages = {
     pavement: [4, 720, 668, 95, 26],
     foundation: 0x272727,
     trim: 0x7d8c65,
+    drawMovingPlatform: drawGraveyardPlatform,
   },
   4: {
     folder: 'bad',
@@ -83,6 +85,7 @@ const stages = {
     fullHeightPavement: true,
     foundation: 0x263247,
     trim: 0x788ea4,
+    drawMovingPlatform: drawSubwayPlatform,
   },
   5: {
     folder: 'beat-it',
@@ -104,6 +107,7 @@ const stages = {
     fullHeightPavement: true,
     foundation: 0x2f2329,
     trim: 0xb47657,
+    drawMovingPlatform: drawFactoryPlatform,
   },
 };
 const layerKey = (stage, index) => `${stage.folder}-layer-${index + 1}`;
@@ -295,6 +299,129 @@ export function drawRecessedStreet(scene, x, width) {
   edges.lineStyle(2, trim, .85)
     .lineBetween(x, top, x + 16, lowerStreet)
     .lineBetween(x + width, top, x + width - 16, lowerStreet);
+}
+
+export function createMovingPlatform(scene, x, y, width, height) {
+  const stage = stages[scene.level.id];
+  if (!stage?.drawMovingPlatform) return scene.add.rectangle(x, y, width, height, 0xdcb775).setOrigin(0);
+
+  const key = `${stage.folder}-moving-platform`;
+  if (!scene.textures.exists(key)) {
+    const texture = scene.textures.createCanvas(key, 130, 24);
+    const context = texture.getContext();
+    // Draw on a two-pixel grid to match the pixel-art scenery.
+    context.scale(2, 2);
+    stage.drawMovingPlatform((color, left, top, w, h) => {
+      context.fillStyle = color;
+      context.fillRect(left, top, w, h);
+    });
+    texture.refresh();
+  }
+
+  return scene.add.image(x, y, key).setOrigin(0).setDisplaySize(width, height);
+}
+
+function drawTheaterPlatform(paint) {
+  paint('#211522', 0, 1, 65, 10);
+  paint('#211522', 2, 0, 61, 12);
+  paint('#d9a45c', 2, 0, 61, 1);
+  paint('#795032', 0, 1, 65, 2);
+  paint('#3c2029', 2, 3, 61, 7);
+  paint('#5e2c38', 8, 4, 49, 5);
+  paint('#ac7044', 2, 9, 61, 1);
+  paint('#543346', 3, 10, 59, 1);
+
+  for (let left = 4; left <= 60; left += 4) {
+    paint('#f4c780', left, 2, 1, 1);
+  }
+
+  for (const left of [5, 56]) {
+    paint('#a2663d', left, 4, 4, 2);
+    paint('#c98f54', left + 1, 6, 2, 2);
+  }
+
+  paint('#a46b47', 11, 6, 15, 1);
+  paint('#a46b47', 39, 6, 15, 1);
+  paint('#bd8454', 30, 5, 5, 3);
+  paint('#e6b878', 31, 4, 3, 5);
+}
+
+function drawGraveyardPlatform(paint) {
+  paint('#1a2425', 1, 1, 63, 10);
+  paint('#1a2425', 4, 0, 57, 12);
+  paint('#939c88', 4, 0, 57, 1);
+  paint('#6b776a', 2, 1, 61, 2);
+  paint('#515e59', 2, 3, 61, 5);
+  paint('#414d47', 3, 8, 59, 2);
+  paint('#303b39', 6, 10, 53, 1);
+
+  for (const left of [18, 42]) {
+    paint('#303b39', left, 3, 1, 3);
+    paint('#303b39', left - 2, 6, 3, 1);
+    paint('#303b39', left - 2, 7, 1, 3);
+    paint('#65736a', left + 1, 3, 1, 3);
+    paint('#65736a', left - 1, 7, 1, 2);
+  }
+
+  for (const [left, top, width] of [[3, 1, 9], [24, 1, 8], [49, 1, 10], [7, 8, 5], [52, 8, 8]]) {
+    paint('#68784d', left, top, width, 1);
+    paint('#4b603f', left + 1, top + 1, width - 3, 1);
+    paint('#879263', left + 2, top, 2, 1);
+  }
+
+  paint('#63716a', 6, 5, 7, 1);
+  paint('#606d65', 28, 4, 8, 1);
+  paint('#63716a', 51, 5, 6, 1);
+}
+
+function drawSubwayPlatform(paint) {
+  paint('#171b28', 0, 1, 65, 10);
+  paint('#171b28', 1, 0, 63, 12);
+  paint('#b59473', 1, 0, 63, 1);
+  paint('#687587', 0, 1, 65, 1);
+  paint('#455163', 1, 2, 63, 1);
+  paint('#364153', 2, 3, 61, 7);
+
+  for (const left of [5, 19, 33, 47]) {
+    paint('#506075', left, 4, 13, 1);
+    paint('#44536a', left, 5, 1, 3);
+    paint('#263143', left + 1, 5, 12, 3);
+    paint('#1d2534', left, 8, 13, 1);
+  }
+
+  paint('#4d4a53', 2, 10, 61, 1);
+  for (const left of [2, 61]) {
+    paint('#866b58', left, 3, 2, 7);
+    paint('#dab086', left, 4, 2, 1);
+    paint('#bb906d', left, 8, 2, 1);
+  }
+}
+
+function drawFactoryPlatform(paint) {
+  paint('#21151c', 0, 0, 65, 12);
+  paint('#9d6952', 1, 0, 63, 1);
+  paint('#665158', 0, 1, 65, 2);
+  paint('#48333a', 1, 3, 63, 8);
+  paint('#2b2028', 13, 4, 39, 5);
+
+  for (let row = 0; row < 5; row++) {
+    for (const left of [15, 27, 39]) {
+      paint('#785854', left + row, 4 + row, 2, 1);
+      paint('#584249', left + 9 - row, 4 + row, 2, 1);
+    }
+  }
+
+  for (const left of [2, 53]) {
+    paint('#32252a', left, 4, 10, 6);
+    for (let row = 0; row < 6; row++) {
+      for (let column = 0; column < 10; column++) {
+        if ((column + row) % 6 < 3) paint(row < 3 ? '#d89b46' : '#aa6631', left + column, 4 + row, 1, 1);
+      }
+    }
+  }
+
+  paint('#95604e', 1, 10, 63, 1);
+  for (const left of [3, 12, 24, 36, 51, 61]) paint('#c49272', left, 2, 1, 1);
 }
 
 export function styleParallaxPlatform(scene, block) {

@@ -3,6 +3,7 @@ import { createSpikeTrap } from '../visuals/spikeTrap.js';
 import { createMicrophonePickup } from '../visuals/microphonePickups.js';
 import { createVinylPickup } from '../visuals/vinylPickup.js';
 import { createGoalEntrance } from '../visuals/goalStage.js';
+import { createMovingPlatform } from '../visuals/parallaxScenery.js';
 import { chooseChestReward, applyChestReward, chestPositions } from './chestRewards.js';
 
 export default class LevelManager {
@@ -35,7 +36,7 @@ export default class LevelManager {
     });
     this.platforms = s.physics.add.group({ allowGravity:false, immovable:true });
     c.moving.forEach(([x,y,w,h,range,period]) => {
-      const block = s.add.rectangle(x,y,w,h,0xdcb775).setOrigin(0);
+      const block = createMovingPlatform(s, x, y, w, h);
       this.platforms.add(block); block.body.setAllowGravity(false).setImmovable(true);
       block.body.moves = false;
       this.moving.push({block,x,y,range,period});
